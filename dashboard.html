@@ -504,6 +504,14 @@ details.collapsible[open]>summary .fold-hint{display:none}
 #sec4 .ss-stack div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
 #sec4 .ss-memo{font-size:10px;color:#64748b;line-height:1.75}
 #sec4 .ss-memo b{color:#334155}
+#sec4 .ss-tg{display:inline-flex;gap:3px;margin-left:auto}
+#sec4 .ss-tg button{font-size:10px;padding:2px 9px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#64748b;cursor:pointer}
+#sec4 .ss-tg button.on{background:#0e9c8a;border-color:#0e9c8a;color:#fff}
+#sec4 table.ss-ft{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:4px;table-layout:fixed}
+#sec4 .ss-ft td{padding:4px 2px;text-align:center;border-top:1px solid #f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sec4 .ss-ft td:first-child{text-align:left;color:#94a3b8;font-weight:700;width:48px}
+#sec4 .ss-ft tr.sp td{color:#b45309}#sec4 .ss-ft tr.cpl td{color:#0f172a;font-weight:700}
+#sec4 .ss-ft td.t{background:#fff7ed}
 #sec4 .ss-empty{color:#94a3b8;font-size:11.5px;text-align:center;padding:14px}
 #sec4 .ss-r5{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 #sec4 .ss-funnel{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
@@ -782,7 +790,7 @@ details.collapsible[open]>summary .fold-hint{display:none}
 </div>
 <div id="ss-adm"></div>
 <div class="ss-r2">
-  <div class="ss-card"><div class="ss-lbl">일별 흐름 <span class="s">막대 = 리드 · 선 = 광고비 (최근 14일)</span><span class="ss-legend"><span><i style="background:#0e9c8a"></i>리드</span><span><i style="background:#f59e0b"></i>광고비</span></span></div>
+  <div class="ss-card"><div class="ss-lbl">흐름 <span class="s" id="ss-flow-s">막대 = 리드 · 선 = 광고비</span><span class="ss-tg" id="ss-ftg"><button class="on" onclick="setSsFlow('week')">주간</button><button onclick="setSsFlow('month')">최근 30일</button><button onclick="setSsFlow('weeks')">주차별</button></span></div>
     <div id="ss-chart"></div></div>
   <div class="ss-card"><div class="ss-lbl">어디로 들어왔나 <span class="s" id="ss-route-s">광고세트·폼별</span></div>
     <div class="ss-rh"><span>유입경로</span><span>리드 비중</span><span>리드</span><span>광고비</span><span>1건당</span><span>매출</span><span>ROAS</span></div>
@@ -1815,6 +1823,7 @@ function renderSsamida(){
   var yd=new Date(_n.getFullYear(),_n.getMonth(),_n.getDate()-1), yday=yd.getFullYear()+'-'+_p(yd.getMonth()+1)+'-'+_p(yd.getDate());
   var allL=D.leads||[], allS=D.spend||[];
   var spUntil=allS.reduce(function(m,x){return x.d>m?x.d:m;},'');
+  if(spUntil>=today) spUntil=yday;   // ★ 오늘 광고비는 진행 중 → 확정 구간은 어제까지
   var inCut=function(x){ return !!spUntil && x.d<=spUntil; };
   var L=allL.filter(function(x){return P.fn(x.d);}), S=allS.filter(function(x){return P.fn(x.d);});
   var Lc=L.filter(inCut);
@@ -1824,7 +1833,7 @@ function renderSsamida(){
   _ssEl('ss-asof').textContent='유입 '+_ssMd(_la.slice(0,10))+' '+_la.slice(11)+' (5분마다) · 광고비 '+(D.spendManual?'수동입력 ':'')+(spUntil?_ssMd(spUntil)+'까지':'없음')+(D.spendErr?' · 광고비 오류':'');
 
   // ── 1행: 확정 구간
-  var spTot=S.reduce(function(a,x){return a+(x.sp||0);},0);
+  var spTot=S.filter(function(x){return !spUntil || x.d<=spUntil;}).reduce(function(a,x){return a+(x.sp||0);},0);
   var cFrom=S.concat(Lc).reduce(function(m,x){return (!m||x.d<m)?x.d:m;},'');
   var cTo=spUntil && P.fn(spUntil) ? spUntil : S.reduce(function(m,x){return x.d>m?x.d:m;},'');
   _ssEl('ss-conf-range').textContent = cFrom ? _ssMd(cFrom)+' ~ '+_ssMd(cTo||cFrom) : '해당 기간 없음';
@@ -1843,39 +1852,12 @@ function renderSsamida(){
   var yL=allL.filter(function(x){return x.d===yday;}).length, yS=allS.filter(function(x){return x.d===yday;}).reduce(function(a,x){return a+(x.sp||0);},0);
   _ssEl('ss-today-foot').innerHTML='어제('+_ssMd(yday)+') 리드 <b>'+yL+'건</b> · 광고비 <b>'+(yS?_ssWon(yS)+'원':'미반영')+'</b>';
 
-  // ── 2행: 일별 흐름 (기간 안, 최근 14일, 오늘 포함)
-  var DM={};
-  S.forEach(function(x){ (DM[x.d]||(DM[x.d]={sp:0,ld:0})).sp+=x.sp||0; });
-  L.forEach(function(x){ (DM[x.d]||(DM[x.d]={sp:0,ld:0})).ld++; });
-  var days=Object.keys(DM).sort().slice(-14);
-  if(!days.length){ _ssEl('ss-chart').innerHTML='<div class="ss-empty">데이터 없음</div>'; }
-  else{
-    var W=640,H=210,x0=44,x1=W-14,yb=170,yt=24, n=days.length, slot=(x1-x0)/n, bw=Math.min(56,slot*.55);
-    var mL=Math.max.apply(null,days.map(function(d){return DM[d].ld;}))||1, mS=Math.max.apply(null,days.map(function(d){return DM[d].sp;}))||1;
-    var yL=function(v){return yb-(v/mL)*(yb-yt);}, yS=function(v){return yb-(v/mS)*(yb-yt);};
-    var g='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" style="display:block">';
-    g+='<line x1="'+x0+'" y1="'+yb+'" x2="'+x1+'" y2="'+yb+'" stroke="#e5e7eb"/>';
-    var pts=[], small=n>8;
-    days.forEach(function(d,i){
-      var o=DM[d], cx=x0+slot*i+slot/2, isT=(d===today), h=yb-yL(o.ld);
-      g+='<rect x="'+(cx-bw/2)+'" y="'+yL(o.ld)+'" width="'+bw+'" height="'+h+'" rx="3" fill="'+(isT?'#5eead4':'#0e9c8a')+'"'+(isT?' stroke="#0e9c8a" stroke-dasharray="4 3"':'')+'/>';
-      g+='<text x="'+cx+'" y="'+(yL(o.ld)-5)+'" text-anchor="middle" font-size="'+(small?10:12)+'" font-weight="800" fill="#0f172a">'+o.ld+'</text>';
-      g+='<text x="'+cx+'" y="'+(yb+16)+'" text-anchor="middle" font-size="'+(small?9.5:11)+'" fill="'+(isT?'#ea580c':'#475569')+'" font-weight="'+(isT?800:400)+'">'+_ssMd(d)+(isT?' 오늘':'')+'</text>';
-      if(o.sp>0) pts.push([cx,yS(o.sp),o.sp]);
-      else if(isT||d>spUntil) g+='<text x="'+cx+'" y="'+(yb+29)+'" text-anchor="middle" font-size="9" fill="#94a3b8">광고비 미반영</text>';
-    });
-    if(pts.length){
-      g+='<polyline points="'+pts.map(function(p){return p[0]+','+p[1];}).join(' ')+'" fill="none" stroke="#f59e0b" stroke-width="2.5"/>';
-      pts.forEach(function(p){ g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="#f59e0b"/>'; if(!small) g+='<text x="'+p[0]+'" y="'+(p[1]-8)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">'+_ssWon(p[2])+'</text>'; });
-    }
-    g+='</svg>';
-    _ssEl('ss-chart').innerHTML=g;
-  }
-
+  // ── 2행: 흐름 (기간 토글과 무관 — 주간=이번 주 월~일 / 최근 30일 / 주차별=최근 8주)
+  _ssEl('ss-chart').innerHTML=_ssFlow(allL, allS, today, spUntil);
   // ── 2행: 어디로 들어왔나
   var R={}, key=function(k,form){ if(!R[k]) R[k]={k:k,form:{},ld:0,lc:0,sp:0}; if(form) R[k].form[form]=(R[k].form[form]||0)+1; return R[k]; };
   (D.ads||[]).forEach(function(a){ if(a.adset) key(a.adset); });
-  S.forEach(function(x){ key(x.adset||'(광고세트 미상)').sp+=x.sp||0; });
+  S.forEach(function(x){ var r=key(x.adset||'(광고세트 미상)'); r.sp+=x.sp||0; if(spUntil && x.d<=spUntil) r.spc=(r.spc||0)+(x.sp||0); });
   L.forEach(function(x){
     var k = x.src==='landing' ? '메인랜딩 · '+(x.utm||'직접') : (x.adset || '메타폼 (광고 외)');
     var r=key(k, x.form); r.ld++; if(inCut(x)) r.lc++;
@@ -1893,7 +1875,7 @@ function renderSsamida(){
     var fm=Object.keys(r.form).sort(function(a,b){return r.form[b]-r.form[a];})[0] || ((r.k.match(/\((F\d)\)/)||[])[1]||'');
     var pct=L.length? r.ld/L.length*100 : 0;
     var nm=r.k.replace(/\s*\(F\d\)\s*$/,'');
-    return '<div class="ss-rt'+(r.ld?'':' zero')+'"><span class="nm"><b>'+nm+'</b><i>'+(fm||'')+'</i></span><span class="ss-bar"><i style="width:'+pct.toFixed(1)+'%"></i></span><span style="font-weight:800">'+r.ld+((r.lc!==r.ld&&r.sp)?'<i style="display:block;font-style:normal;font-size:10px;font-weight:600;color:#94a3b8">광고비 반영 '+r.lc+'</i>':'')+'</span><span>'+(r.sp?_ssWon(r.sp):'—')+'</span><span style="font-weight:700">'+((r.sp&&r.lc)?_ssWon(r.sp/r.lc)+((r.lc!==r.ld)?'<i style="display:block;font-style:normal;font-size:10px;font-weight:600;color:#94a3b8">'+r.lc+'건 기준</i>':''):'—')+'</span><span>'+(r.rev?_ssWon(r.rev):'—')+'</span><span style="font-weight:800;color:#0e7490">'+((r.rev&&r.sp)?(r.rev/r.sp).toFixed(2):'—')+'</span></div>';
+    return '<div class="ss-rt'+(r.ld?'':' zero')+'"><span class="nm"><b>'+nm+'</b><i>'+(fm||'')+'</i></span><span class="ss-bar"><i style="width:'+pct.toFixed(1)+'%"></i></span><span style="font-weight:800">'+r.ld+((r.lc!==r.ld&&r.sp)?'<i style="display:block;font-style:normal;font-size:10px;font-weight:600;color:#94a3b8">광고비 반영 '+r.lc+'</i>':'')+'</span><span>'+(r.sp?_ssWon(r.sp):'—')+'</span><span style="font-weight:700">'+((r.spc&&r.lc)?_ssWon(r.spc/r.lc)+((r.lc!==r.ld)?'<i style="display:block;font-style:normal;font-size:10px;font-weight:600;color:#94a3b8">'+r.lc+'건 기준</i>':''):'—')+'</span><span>'+(r.rev?_ssWon(r.rev):'—')+'</span><span style="font-weight:800;color:#0e7490">'+((r.rev&&r.sp)?(r.rev/r.sp).toFixed(2):'—')+'</span></div>';
   }).join('');
   if(!hasLanding) rh+='<div class="ss-rt zero"><span class="nm"><b>메인랜딩 설문</b><i>ssamida.com · 광고 외</i></span><span class="ss-bar"><i style="width:0"></i></span><span>0</span><span>—</span><span>—</span><span>—</span><span>—</span></div>';
   _ssEl('ss-route').innerHTML = rh || '<div class="ss-empty">데이터 없음</div>';
@@ -1902,7 +1884,7 @@ function renderSsamida(){
   // ── 3행: 소재
   var A={}, st={};
   (D.ads||[]).forEach(function(a){ st[a.ad]=a.st; });
-  S.forEach(function(x){ var a=A[x.ad]||(A[x.ad]={ad:x.ad,set:x.adset,sp:0,imp:0,clk:0,ld:0,lc:0}); a.sp+=x.sp||0; a.imp+=x.imp||0; a.clk+=x.clk||0; if(!a.set) a.set=x.adset; });
+  S.forEach(function(x){ var a=A[x.ad]||(A[x.ad]={ad:x.ad,set:x.adset,sp:0,imp:0,clk:0,ld:0,lc:0}); a.sp+=x.sp||0; a.imp+=x.imp||0; a.clk+=x.clk||0; if(spUntil && x.d<=spUntil) a.spc=(a.spc||0)+(x.sp||0); if(!a.set) a.set=x.adset; });
   L.forEach(function(x){ if(!x.ad) return; var a=A[x.ad]||(A[x.ad]={ad:x.ad,set:x.adset,sp:0,imp:0,clk:0,ld:0,lc:0}); a.ld++; if(inCut(x)) a.lc++; });
   var al=Object.keys(A).map(function(k){return A[k];});
   var win=al.filter(function(a){return a.ld>0;}).sort(function(a,b){return (b.ld-a.ld)||(b.sp-a.sp);});
@@ -1911,7 +1893,7 @@ function renderSsamida(){
   _ssEl('ss-adw-s').textContent=win.length+'개 · 리드 많은 순';
   _ssEl('ss-adw').innerHTML = win.length ? win.map(function(a){
     return '<div class="ss-ad"><div class="nm">'+a.ad+off(a.ad)+'</div><div class="set">'+(a.set||'')+'</div><div class="ld">'+a.ld+'<small> 건</small></div>'
-      +'<div class="m"><span>광고비</span><b>'+_ssWon(a.sp)+'</b><span>1건당</span><b>'+((a.sp&&a.lc)?_ssWon(a.sp/a.lc):'—')+'</b><span>CTR</span><b>'+(a.imp?(a.clk/a.imp*100).toFixed(2)+'%':'—')+'</b><span>CPM</span><b>'+(a.imp?_ssWon(a.sp/a.imp*1000):'—')+'</b></div></div>';
+      +'<div class="m"><span>광고비</span><b>'+_ssWon(a.sp)+'</b><span>1건당</span><b>'+((a.spc&&a.lc)?_ssWon(a.spc/a.lc):'—')+'</b><span>CTR</span><b>'+(a.imp?(a.clk/a.imp*100).toFixed(2)+'%':'—')+'</b><span>CPM</span><b>'+(a.imp?_ssWon(a.sp/a.imp*1000):'—')+'</b></div></div>';
   }).join('') : '<div class="ss-empty" style="grid-column:1/-1">해당 기간 리드 없음</div>';
   var zTot=zero.reduce(function(s,a){return s+a.sp;},0), zMax=zero.length?zero[0].sp:1;
   _ssEl('ss-z-s').textContent=zero.length+'개';
@@ -1993,6 +1975,64 @@ function _ssRenderAdmin(D, P, today){
    +'<div class="ss-lbl" style="margin-top:12px">담당자별 <span class="s">'+P.label+' 접수 리드</span></div><div class="tbl-scroll">'+owner+'</div></div>'
    +'<div class="ss-card"><div class="ss-lbl">방문·시강 스케줄 <span class="s"><span class="ss-kind v">방문</span> <span class="ss-kind f">시강</span> · 오늘 이후</span></div>'+schedH+'</div></div>';
   var conv=_ssEl('ss-conv'); if(conv) conv.innerHTML='매출·ROAS = 어드민 결제(결제일 기준, 환불 차감) · 리드 문의번호로 광고세트에 연결';
+}
+
+var _ssFlowV='week';
+function setSsFlow(v){ _ssFlowV=v; document.querySelectorAll('#ss-ftg button').forEach(function(b,i){ b.classList.toggle('on', ['week','month','weeks'][i]===v); }); renderSsamida(); }
+function _ssYmd(d){ var p=function(n){return String(n).padStart(2,'0');}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+function _ssFlow(allL, allS, today, spUntil){
+  var DM={};
+  allS.forEach(function(x){ (DM[x.d]||(DM[x.d]={sp:0,ld:0})).sp+=x.sp||0; });
+  allL.forEach(function(x){ (DM[x.d]||(DM[x.d]={sp:0,ld:0})).ld++; });
+  var T=new Date(today+'T00:00:00'), WD=['일','월','화','수','목','금','토'], slots=[];
+  if(_ssFlowV==='weeks'){
+    var mon=new Date(T); mon.setDate(T.getDate()-((T.getDay()+6)%7));
+    for(var w=7;w>=0;w--){
+      var st=new Date(mon); st.setDate(mon.getDate()-7*w); var o={label:'',ld:0,sp:0,spc:0,ldc:0,t:w===0,fut:false};
+      for(var k=0;k<7;k++){ var d=new Date(st); d.setDate(st.getDate()+k); var key=_ssYmd(d), v=DM[key]; if(!v) continue;
+        o.ld+=v.ld; o.sp+=v.sp; if(spUntil && key<=spUntil){ o.spc+=v.sp; o.ldc+=v.ld; } }
+      o.label=(st.getMonth()+1)+'/'+st.getDate()+'~'+(w===0?' 이번주':'');
+      slots.push(o);
+    }
+  } else {
+    var days=[];
+    if(_ssFlowV==='week'){ var m=new Date(T); m.setDate(T.getDate()-((T.getDay()+6)%7)); for(var i=0;i<7;i++){ var d=new Date(m); d.setDate(m.getDate()+i); days.push(d); } }
+    else { for(var i2=29;i2>=0;i2--){ var d2=new Date(T); d2.setDate(T.getDate()-i2); days.push(d2); } }
+    days.forEach(function(d){ var key=_ssYmd(d), v=DM[key]||{sp:0,ld:0};
+      slots.push({label:(d.getMonth()+1)+'/'+d.getDate()+(_ssFlowV==='week'?' '+WD[d.getDay()]:''), ld:v.ld, sp:v.sp, spc:(spUntil&&key<=spUntil)?v.sp:0, ldc:(spUntil&&key<=spUntil)?v.ld:0, t:key===today, fut:key>today}); });
+  }
+  var n=slots.length, W=640, H=170, x0=8, x1=W-8, yb=150, yt=18, slot=(x1-x0)/n, bw=Math.max(4,Math.min(46,slot*.58));
+  var mL=Math.max.apply(null,slots.map(function(o){return o.ld;}))||1, mS=Math.max.apply(null,slots.map(function(o){return o.sp;}))||1;
+  var yL=function(v){return yb-(v/mL)*(yb-yt);}, yS=function(v){return yb-(v/mS)*(yb-yt);};
+  var many=n>10, g='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" style="display:block">';
+  g+='<line x1="'+x0+'" y1="'+yb+'" x2="'+x1+'" y2="'+yb+'" stroke="#e5e7eb"/>';
+  var pts=[];
+  slots.forEach(function(o,i){
+    var cx=x0+slot*i+slot/2;
+    if(o.ld>0){
+      g+='<rect x="'+(cx-bw/2)+'" y="'+yL(o.ld)+'" width="'+bw+'" height="'+(yb-yL(o.ld))+'" rx="3" fill="'+(o.t?'#5eead4':'#0e9c8a')+'"'+(o.t?' stroke="#0e9c8a" stroke-dasharray="4 3"':'')+'/>';
+      if(!many||o.ld===mL) g+='<text x="'+cx+'" y="'+(yL(o.ld)-4)+'" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">'+o.ld+'</text>';
+    }
+    if(many && i%5!==4 && !o.t) return;
+    g+='<text x="'+cx+'" y="'+(yb+14)+'" text-anchor="middle" font-size="10" fill="'+(o.t?'#ea580c':(o.fut?'#cbd5e1':'#64748b'))+'" font-weight="'+(o.t?800:400)+'">'+o.label+'</text>';
+  });
+  slots.forEach(function(o,i){ if(o.sp>0) pts.push((x0+slot*i+slot/2)+','+yS(o.sp)); });
+  if(pts.length>1) g+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#f59e0b" stroke-width="2"/>';
+  pts.forEach(function(p){ var a=p.split(','); g+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="3" fill="#f59e0b"/>'; });
+  g+='</svg>';
+  // 아래 표: 리드 / 광고비 / CPL (월 30일은 표 생략 — 합계만)
+  var sum=function(f){return slots.reduce(function(a,o){return a+o[f];},0);};
+  var cplOf=function(o){ return (o.spc&&o.ldc)?_ssWon(o.spc/o.ldc):'—'; };
+  var tbl='';
+  if(n<=8){
+    var row=function(cls,lbl,f){ return '<tr class="'+cls+'"><td>'+lbl+'</td>'+slots.map(function(o){return '<td'+(o.t?' class="t"':'')+'>'+f(o)+'</td>';}).join('')+'</tr>'; };
+    tbl='<table class="ss-ft">'+row('','리드',function(o){return o.fut?'':o.ld;})
+      +row('sp','광고비',function(o){return o.fut?'':(o.sp?(o.sp>=10000?(o.sp/10000).toFixed(1)+'만':_ssWon(o.sp)):'—');})
+      +row('cpl','CPL',function(o){return o.fut?'':cplOf(o);})+'</table>';
+  }
+  var tot={ld:sum('ld'),sp:sum('sp'),spc:sum('spc'),ldc:sum('ldc')};
+  var foot='<div class="ss-memo" style="margin-top:4px">'+({week:'이번 주',month:'최근 30일',weeks:'최근 8주'})[_ssFlowV]+' 합계 · 리드 <b>'+tot.ld+'건</b> · 광고비 <b>'+_ssWon(tot.sp)+'원</b> · CPL <b>'+((tot.spc&&tot.ldc)?_ssWon(tot.spc/tot.ldc)+'원':'—')+'</b> <span style="color:#94a3b8">(CPL = 광고비 확정일까지, 오늘 제외)</span></div>';
+  return g+tbl+foot;
 }
 // 기존 호출부 호환 (HTML onclick 둘 다 setPeriodAll로 통일)
 function setFunnelAll(idx){ setPeriodAll(idx); }
