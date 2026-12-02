@@ -512,6 +512,19 @@ details.collapsible[open]>summary .fold-hint{display:none}
 #sec4 .ss-ft td:first-child{text-align:left;color:#94a3b8;font-weight:700;width:48px}
 #sec4 .ss-ft tr.sp td{color:#b45309}#sec4 .ss-ft tr.cpl td{color:#0f172a;font-weight:700}
 #sec4 .ss-ft td.t{background:#fff7ed}
+#sec4 .ss-kp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+#sec4 .ss-kt{background:#fff;border:1px solid #e8edf3;border-radius:10px;padding:9px 11px;min-width:0}
+#sec4 .ss-kt .k{font-size:10px;color:#64748b;font-weight:700}
+#sec4 .ss-kt .v{font-size:20px;font-weight:900;letter-spacing:-.5px}#sec4 .ss-kt .v small{font-size:11px;color:#64748b;font-weight:700;margin-left:1px}
+#sec4 .ss-kt .c{font-size:10.5px;color:#475569;margin-top:2px;white-space:nowrap}#sec4 .ss-kt .c b{color:#0f172a}
+#sec4 .ss-kt.now{border-color:#fdba74;background:#fffaf5}#sec4 .ss-kt.now .v{color:#ea580c}
+#sec4 #ss-mon table,#sec4 #ss-adt table{min-width:0}
+#sec4 .ss-r6{display:grid;grid-template-columns:1.05fr 1.6fr;gap:12px;margin-bottom:12px}
+#sec4 .ss-hm td.cell{font-weight:700}
+#sec4 .ss-hm td.g{background:#ecfdf5;color:#047857}#sec4 .ss-hm td.y{background:#fffbeb;color:#b45309}#sec4 .ss-hm td.r{background:#fef2f2;color:#b91c1c}
+#sec4 .ss-hm td.z{color:#cbd5e1}
+#sec4 .ss-hm td small{display:block;font-size:9px;font-weight:600;color:#94a3b8}
+@media(max-width:1100px){#sec4 .ss-kp{grid-template-columns:repeat(3,1fr)}#sec4 .ss-r6{grid-template-columns:1fr}}
 #sec4 .ss-empty{color:#94a3b8;font-size:11.5px;text-align:center;padding:14px}
 #sec4 .ss-r5{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 #sec4 .ss-funnel{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
@@ -788,6 +801,7 @@ details.collapsible[open]>summary .fold-hint{display:none}
   <div class="ss-card"><div class="ss-lbl"><span class="ss-tag live">오늘 · 진행 중</span><span id="ss-today-d">-</span></div>
     <div class="ss-today" id="ss-today"></div><div class="ss-foot" id="ss-today-foot"></div></div>
 </div>
+<div class="ss-kp" id="ss-kp"></div>
 <div id="ss-adm"></div>
 <div class="ss-r2">
   <div class="ss-card"><div class="ss-lbl">흐름 <span class="s" id="ss-flow-s">막대 = 리드 · 선 = 광고비</span><span class="ss-tg" id="ss-ftg"><button class="on" onclick="setSsFlow('week')">주간</button><button onclick="setSsFlow('month')">최근 30일</button><button onclick="setSsFlow('weeks')">주차별</button></span></div>
@@ -800,6 +814,10 @@ details.collapsible[open]>summary .fold-hint{display:none}
 <div class="ss-r3">
   <div class="ss-card"><div class="ss-lbl">리드가 나온 소재 <span class="s" id="ss-adw-s"></span></div><div class="ss-adw" id="ss-adw"></div></div>
   <div class="ss-card"><div class="ss-zt"><span class="ss-lbl" style="margin:0">리드 0건 · 광고비만 나간 소재 <span class="s" id="ss-z-s"></span></span><b id="ss-z-tot"></b></div><div id="ss-z"></div></div>
+</div>
+<div class="ss-r6">
+  <div class="ss-card"><div class="ss-lbl">월별 <span class="s">리드 = 접수일 · 매출 = 결제일 · CPL = 확정일까지</span></div><div class="tbl-scroll" id="ss-mon"></div></div>
+  <div class="ss-card"><div class="ss-lbl">소재별 CPL 추이 <span class="s" id="ss-adt-s"></span><span class="ss-tg" id="ss-atg"><button class="on" onclick="setSsAdt('d')">일별 7일</button><button onclick="setSsAdt('w')">주별 6주</button></span></div><div class="tbl-scroll" id="ss-adt"></div></div>
 </div>
 <div class="ss-r4">
   <div class="ss-card"><div class="ss-lbl">학년 <span class="s" id="ss-g-s"></span></div><div id="ss-grade"></div></div>
@@ -1919,6 +1937,9 @@ function renderSsamida(){
   _ssEl('ss-g-s').textContent=L.length+'건';
   _ssEl('ss-grade').innerHTML=stack(G,L.length,['#0e9c8a','#5eead4','#99f6e4','#cbd5e1']);
   _ssEl('ss-plat').innerHTML=stack(PL,L.length,['#7c3aed','#c4b5fd','#ddd6fe']);
+  _ssRenderKpi(D, allL, allS, today, yday, spUntil);
+  _ssRenderMonthly(D, allL, allS, spUntil);
+  _ssRenderAdTrend(allL, allS, today, spUntil);
   _ssRenderAdmin(D, P, today);
   var bad=L.filter(function(x){return !x.ph;}).length;
   _ssEl('ss-phq').textContent = bad ? ' · 번호 형식 불량 '+bad+'건 포함' : '';
@@ -2033,6 +2054,81 @@ function _ssFlow(allL, allS, today, spUntil){
   var tot={ld:sum('ld'),sp:sum('sp'),spc:sum('spc'),ldc:sum('ldc')};
   var foot='<div class="ss-memo" style="margin-top:4px">'+({week:'이번 주',month:'최근 30일',weeks:'최근 8주'})[_ssFlowV]+' 합계 · 리드 <b>'+tot.ld+'건</b> · 광고비 <b>'+_ssWon(tot.sp)+'원</b> · CPL <b>'+((tot.spc&&tot.ldc)?_ssWon(tot.spc/tot.ldc)+'원':'—')+'</b> <span style="color:#94a3b8">(CPL = 광고비 확정일까지, 오늘 제외)</span></div>';
   return g+tbl+foot;
+}
+
+// ★ [2026-12-02] 쌤이다 — 기간별 리드 타일 · 월별 표 · 소재별 CPL 추이 (기간 토글과 무관, 전체 데이터 기준)
+//   CPL은 항상 "광고비 확정일(어제)까지" 리드로만 → 오늘 리드가 섞여 CPL이 낮게 나오는 것 방지
+function _ssAgg(allL, allS, from, to, spUntil){
+  var ld=0, ldc=0, sp=0, spc=0;
+  allL.forEach(function(x){ if(x.d>=from && x.d<=to){ ld++; if(spUntil && x.d<=spUntil) ldc++; } });
+  allS.forEach(function(x){ if(x.d>=from && x.d<=to){ sp+=x.sp||0; if(spUntil && x.d<=spUntil) spc+=x.sp||0; } });
+  return {ld:ld, sp:sp, cpl:(spc&&ldc)?spc/ldc:0};
+}
+function _ssRenderKpi(D, allL, allS, today, yday, spUntil){
+  var el=_ssEl('ss-kp'); if(!el) return;
+  var T=new Date(today+'T00:00:00');
+  var mon=new Date(T); mon.setDate(T.getDate()-((T.getDay()+6)%7));
+  var lmon=new Date(mon); lmon.setDate(mon.getDate()-7); var lsun=new Date(mon); lsun.setDate(mon.getDate()-1);
+  var m1=new Date(T.getFullYear(),T.getMonth(),1), pm1=new Date(T.getFullYear(),T.getMonth()-1,1), pmE=new Date(T.getFullYear(),T.getMonth(),0);
+  var Y=_ssYmd;
+  var tiles=[
+    ['오늘', _ssAgg(allL,allS,today,today,spUntil), 'now'],
+    ['어제', _ssAgg(allL,allS,yday,yday,spUntil), ''],
+    ['이번 주 ('+_ssMd(Y(mon))+'~)', _ssAgg(allL,allS,Y(mon),today,spUntil), ''],
+    ['지난 주 ('+_ssMd(Y(lmon))+'~'+_ssMd(Y(lsun))+')', _ssAgg(allL,allS,Y(lmon),Y(lsun),spUntil), ''],
+    [(T.getMonth()+1)+'월', _ssAgg(allL,allS,Y(m1),today,spUntil), ''],
+    [(pm1.getMonth()+1)+'월', _ssAgg(allL,allS,Y(pm1),Y(pmE),spUntil), '']
+  ];
+  el.innerHTML=tiles.map(function(t){ var a=t[1];
+    return '<div class="ss-kt '+t[2]+'"><div class="k">'+t[0]+' 리드</div><div class="v">'+a.ld+'<small>건</small></div>'
+      +'<div class="c">'+(t[2]==='now' ? '광고비 '+(a.sp?_ssWon(a.sp)+'원 · 진행 중':'반영 전') : 'CPL <b>'+(a.cpl?_ssWon(a.cpl)+'원':'—')+'</b> · 광고비 '+(a.sp>=10000?(a.sp/10000).toFixed(1)+'만':_ssWon(a.sp)))+'</div></div>'; }).join('');
+}
+function _ssMan(n){ n=Number(n)||0; return Math.abs(n)>=10000 ? (Math.floor(n/1000)/10).toLocaleString('ko-KR')+'만' : _ssWon(n); }
+function _ssRenderMonthly(D, allL, allS, spUntil){
+  var el=_ssEl('ss-mon'); if(!el) return;
+  var M={}, mk=function(d){return String(d).slice(0,7);}, g=function(k){return M[k]||(M[k]={ld:0,ldc:0,sp:0,spc:0,pay:0,rev:0});};
+  allL.forEach(function(x){ var o=g(mk(x.d)); o.ld++; if(spUntil && x.d<=spUntil) o.ldc++; });
+  allS.forEach(function(x){ var o=g(mk(x.d)); o.sp+=x.sp||0; if(spUntil && x.d<=spUntil) o.spc+=x.sp||0; });
+  var A=D.admin;
+  if(A) (A.payments||[]).forEach(function(p){ var o=g(mk(String(p.at||'').slice(0,10))); var a=Number(p.amount)||0; if(p.kind==='환불') o.rev-=Math.abs(a); else { o.rev+=a; if(p.kind==='첫결제') o.pay++; } });
+  var ks=Object.keys(M).filter(function(k){return /^\d{4}-\d{2}$/.test(k);}).sort().reverse();
+  if(!ks.length){ el.innerHTML='<div class="ss-empty">데이터 없음</div>'; return; }
+  el.innerHTML='<table class="ss-t"><thead><tr><th>월</th><th>리드</th><th>광고비</th><th>CPL</th><th>첫결제</th><th>매출</th><th>ROAS</th></tr></thead><tbody>'
+    +ks.map(function(k){ var o=M[k];
+      return '<tr><td><b>'+k.replace('-','.')+'</b></td><td><b>'+o.ld+'</b></td><td>'+_ssMan(o.sp)+'</td><td>'+((o.spc&&o.ldc)?_ssWon(o.spc/o.ldc):'—')+'</td><td>'+(A?o.pay:'—')+'</td><td>'+(A?_ssMan(o.rev):'—')+'</td><td style="font-weight:800;color:#0e7490">'+((A&&o.sp)?(o.rev/o.sp).toFixed(2):'—')+'</td></tr>'; }).join('')
+    +'</tbody></table>';
+}
+var _ssAdtV='d';
+function setSsAdt(v){ _ssAdtV=v; document.querySelectorAll('#ss-atg button').forEach(function(b,i){ b.classList.toggle('on', ['d','w'][i]===v); }); renderSsamida(); }
+function _ssRenderAdTrend(allL, allS, today, spUntil){
+  var el=_ssEl('ss-adt'); if(!el) return;
+  if(!spUntil){ el.innerHTML='<div class="ss-empty">광고비 데이터 없음</div>'; return; }
+  var end=new Date(spUntil+'T00:00:00'), cols=[];
+  if(_ssAdtV==='d'){ for(var i=6;i>=0;i--){ var d=new Date(end); d.setDate(end.getDate()-i); var k=_ssYmd(d); cols.push({from:k,to:k,label:_ssMd(k)}); } }
+  else { var mon=new Date(end); mon.setDate(end.getDate()-((end.getDay()+6)%7));
+    for(var w=5;w>=0;w--){ var st=new Date(mon); st.setDate(mon.getDate()-7*w); var en=new Date(st); en.setDate(st.getDate()+6);
+      var e=_ssYmd(en)>spUntil?spUntil:_ssYmd(en); cols.push({from:_ssYmd(st),to:e,label:_ssMd(_ssYmd(st))+'~'}); } }
+  var from=cols[0].from;
+  _ssEl('ss-adt-s').textContent='칸 = CPL · 아래 작은 숫자 = 리드 · '+_ssMd(from)+'~'+_ssMd(spUntil)+' (오늘 제외)';
+  var ads={};
+  allS.forEach(function(x){ if(x.d<from||x.d>spUntil) return; var a=ads[x.ad]||(ads[x.ad]={ad:x.ad,set:x.adset,sp:0}); a.sp+=x.sp||0; });
+  var list=Object.keys(ads).map(function(k){return ads[k];}).filter(function(a){return a.sp>=5000;}).sort(function(a,b){return b.sp-a.sp;}).slice(0,10);
+  if(!list.length){ el.innerHTML='<div class="ss-empty">이 기간 광고비 나간 소재 없음</div>'; return; }
+  var tot=_ssAgg(allL,allS,from,spUntil,spUntil).cpl;
+  var cell=function(ad,c){
+    var ld=0, sp=0;
+    allL.forEach(function(x){ if(x.ad===ad && x.d>=c.from && x.d<=c.to) ld++; });
+    allS.forEach(function(x){ if(x.ad===ad && x.d>=c.from && x.d<=c.to) sp+=x.sp||0; });
+    if(!sp && !ld) return '<td class="z">·</td>';
+    if(!ld) return '<td class="cell r">0건<small>'+(sp>=10000?(sp/10000).toFixed(1)+'만':_ssWon(sp))+'</small></td>';
+    var v=sp/ld, cls = !tot ? '' : (v<=tot ? 'g' : (v<=tot*1.5 ? 'y' : 'r'));
+    return '<td class="cell '+cls+'">'+(sp?_ssWon(v):'—')+'<small>'+ld+'건</small></td>';
+  };
+  el.innerHTML='<table class="ss-t ss-hm"><thead><tr><th>소재</th>'+cols.map(function(c){return '<th>'+c.label+'</th>';}).join('')+'<th>합계 CPL</th></tr></thead><tbody>'
+    +list.map(function(a){ var t=_ssAgg(allL.filter(function(x){return x.ad===a.ad;}), allS.filter(function(x){return x.ad===a.ad;}), from, spUntil, spUntil);
+      return '<tr><td style="white-space:normal;word-break:break-all;max-width:150px"><b>'+a.ad+'</b><br><span style="font-size:9.5px;color:#94a3b8">'+(a.set||'')+'</span></td>'+cols.map(function(c){return cell(a.ad,c);}).join('')
+        +'<td><b>'+(t.cpl?_ssWon(t.cpl):'—')+'</b><small style="display:block;font-size:9px;color:#94a3b8">'+t.ld+'건</small></td></tr>'; }).join('')
+    +'</tbody></table><div class="ss-memo" style="margin-top:6px">색 기준 = 같은 기간 전체 CPL '+(tot?_ssWon(tot)+'원':'—')+' · 초록 이하 · 노랑 1.5배 이내 · 빨강 1.5배 초과 또는 광고비만 나가고 0건 · 광고비 5천원 이상 상위 10개</div>';
 }
 // 기존 호출부 호환 (HTML onclick 둘 다 setPeriodAll로 통일)
 function setFunnelAll(idx){ setPeriodAll(idx); }
