@@ -1765,10 +1765,31 @@ function setPeriodAll(idx){
 //   화면 원칙: 광고비 집계 끝난 날(확정 구간)과 오늘(진행 중)을 분리 — CPL은 확정 구간 리드로만.
 // ════════════════════════════════════════════
 var _ssam = null;
+// ★ [2026-12-02] 리드 실시간 — GAS ssamidaPushLeads(5분)가 같은 문서의 leadsJson 칸만 갱신.
+//   onSnapshot으로 구독 → 대시보드 열어둔 채로 새 리드가 자동 반영(새로고침 불필요).
+//   광고비·소재·어드민은 json 칸(매일 19:30 ssamidaPush). leadsJson이 json보다 새거면 leads만 교체.
+var _ssUnsub = null;
+function _ssMerge(d){
+  if(!d) return null;
+  var D = d.json ? JSON.parse(d.json) : null;
+  if(!D) return null;
+  if(d.leadsJson && String(d.leadsAsof||'') >= String(D.asof||'')){
+    try{ D.leads = JSON.parse(d.leadsJson); D.leadsAsof = d.leadsAsof; }catch(e){}
+  }
+  return D;
+}
 async function loadSsamida(){
-  try{ _ssam = await _fsGet('execData','dash-ssamida'); }
-  catch(e){ _ssam = null; }
-  renderSsamida();
+  try{
+    if(_ssUnsub){ _ssUnsub(); _ssUnsub=null; }
+    var ref=firebase.firestore().collection('execData').doc('dash-ssamida');
+    _ssUnsub = ref.onSnapshot(function(doc){
+      _ssam = doc.exists ? _ssMerge(doc.data()) : null;
+      renderSsamida();
+    }, function(e){
+      ref.get().then(function(doc){ _ssam = doc.exists ? _ssMerge(doc.data()) : null; renderSsamida(); })
+        .catch(function(){ _ssam=null; renderSsamida(); });
+    });
+  }catch(e){ _ssam = null; renderSsamida(); }
 }
 function _ssWon(n){ n=Math.round(Number(n)||0); return n.toLocaleString('ko-KR'); }
 function _ssMd(d){ return d ? String(d).slice(5).replace('-','/') : ''; }
@@ -1799,7 +1820,8 @@ function renderSsamida(){
   var Lc=L.filter(inCut);
   var first=allS.concat(allL).reduce(function(m,x){return (!m||x.d<m)?x.d:m;},'');
   _ssEl('ss-start').textContent=(first?_ssMd(first)+' 시작 · ':'')+'별도 광고계정 · 담당자 배정 없음 · '+P.label;
-  _ssEl('ss-asof').textContent='유입 '+_ssMd((D.asof||'').slice(0,10))+' '+(D.asof||'').slice(11)+' · 광고비 '+(D.spendManual?'수동입력 ':'')+(spUntil?_ssMd(spUntil)+'까지':'없음')+(D.spendErr?' · 광고비 오류':'');
+  var _la=D.leadsAsof||D.asof||'';
+  _ssEl('ss-asof').textContent='유입 '+_ssMd(_la.slice(0,10))+' '+_la.slice(11)+' (5분마다) · 광고비 '+(D.spendManual?'수동입력 ':'')+(spUntil?_ssMd(spUntil)+'까지':'없음')+(D.spendErr?' · 광고비 오류':'');
 
   // ── 1행: 확정 구간
   var spTot=S.reduce(function(a,x){return a+(x.sp||0);},0);
