@@ -431,6 +431,12 @@ body:has(#agate.hidden) #opsnav,body:has(#authGate.hidden) #opsnav,body:has(#sga
 .cal-cell.today{outline:2px solid #1a73e8;outline-offset:-2px}
 .cal-legend{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:8px;font-size:9px;color:#aaa}
 .cal-legend .lg{width:13px;height:13px;border-radius:3px}
+.fd-pair{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:700px){.fd-pair{grid-template-columns:1fr}}
+.fd-row{display:grid;grid-template-columns:78px minmax(0,1fr) 54px 34px 46px;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #f5f5f5;font-size:11px}
+.fd-row .wbar{height:12px;background:#f3f4f6;border-radius:6px;overflow:hidden}.fd-row .wbar>span{display:block;height:100%;background:#e65100}
+.fd-row .n{text-align:right;font-weight:700}.fd-row.hd{color:#94a3b8;font-weight:600;font-size:10px}.fd-row.tot{border-bottom:none;font-weight:800;background:#f8fafc;border-radius:6px}
+.fd-row.na{color:#c2c8d2}
 .cal-week-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #f5f5f5}
 .cal-week-row:last-child{border-bottom:none}
 .cal-week-row .wlabel{font-size:11px;color:#666;font-weight:600;min-width:90px}
@@ -722,21 +728,25 @@ details.collapsible[open]>summary .fold-hint{display:none}
   </table></div>
 </div>
 
-<div class="section-label" style="margin-top:14px">퍼널별 일별 광고비 <span class="badge"><span id="fd-badge-who">본사·김·장·우</span> · <span class="spend-asof">어제까지</span></span></div>
+<!-- ★ [2026-12-07] 일별 광고비(날짜별 유입 스타일) + 학년별 나란히 — 신규퍼널 폐쇄로 본사 단일 -->
+<div class="fd-pair">
+<div class="fd-col">
+<div class="section-label" style="margin-top:14px">일별 광고비 <span class="badge">본사 · <span class="spend-asof">어제까지</span></span></div>
 <div class="cal-toggle" style="margin:2px 0 7px">
   <button id="fd-btn-week" class="on" onclick="setFdView('week')">주간</button>
   <button id="fd-btn-month" onclick="setFdView('month')">월간</button>
 </div>
-<div class="sp-legend"><span><i style="background:#e65100"></i>본사</span><span><i style="background:#2563eb"></i>김윤호</span><span><i style="background:#d97706"></i>장윤호</span><span><i style="background:#0f9d58"></i>우혜림</span></div>
 <div id="fd-body"><div style="color:#aaa;text-align:center;padding:12px;font-size:11px">불러오는 중...</div></div>
-
-<details class="collapsible"><summary class="section-label">학년별 <span class="badge today" id="grade-tab-label">이번달</span><span class="fold-hint">▸ 펼치기</span></summary>
+</div>
+<div class="fd-col">
+<div class="section-label" style="margin-top:14px">학년별 <span class="badge today" id="grade-tab-label">이번달</span></div>
 <div class="grid-3" id="grade-grid">
   <div class="card"><div class="clabel">초등</div><div class="cval blue xs" id="grade-elem">-</div><div class="route-eff" id="ge-elem"></div></div>
   <div class="card"><div class="clabel">중등</div><div class="cval green xs" id="grade-mid">-</div><div class="route-eff" id="ge-mid"></div></div>
   <div class="card"><div class="clabel">고등</div><div class="cval amber xs" id="grade-high">-</div><div class="route-eff" id="ge-high"></div></div>
 </div>
-</details>
+</div>
+</div>
 
 <details class="collapsible"><summary class="section-label">유입경로별 <span class="badge pay" id="route-eff-label">CPL·ROAS</span><span class="fold-hint">▸ 펼치기 (캠페인별 표와 중복)</span></summary>
 <div class="grid-3" id="route-grid">
@@ -1121,44 +1131,49 @@ function setFdView(v){
   renderFunnelDaily();
 }
 function renderFunnelDaily(){
+  // ★ [2026-12-07] 날짜별 유입처럼 — 주간=월~일 막대(광고비·유입·CPL), 월간=캘린더. 본사 단일(신규퍼널 폐쇄).
   var body=document.getElementById('fd-body'); if(!body) return;
-  var G=_growthDaily||{}, M=_mainDailyLive||_mainDaily||{};
+  var M=_mainDailyLive||_mainDaily||{}, L=_calDaily||{};
   var now=new Date(), _p=function(n){return String(n).padStart(2,'0');};
   var ymd=function(dt){return dt.getFullYear()+'-'+_p(dt.getMonth()+1)+'-'+_p(dt.getDate());};
-  var sp=function(n){ n=Number(n)||0; if(n<=0)return '-'; return (n/10000).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})+'만'; };
-  var dset={}; Object.keys(G).forEach(function(d){dset[d]=1;}); Object.keys(M).forEach(function(d){dset[d]=1;});
-  var allDates=Object.keys(dset);
-  if(!allDates.length){ body.innerHTML='<div style="color:#aaa;text-align:center;padding:12px;font-size:11px">데이터 없음</div>'; return; }
-  var keys;
+  var todayKey=ymd(now);
+  var until=_spendUntil || ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
+  var man=function(n){ return (n/10000).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})+'만'; };
+  var manC=function(n){ var v=n/10000; return (v>=10?Math.round(v):Math.round(v*10)/10)+'만'; };
   if(_fdView==='month'){
-    var mp=now.getFullYear()+'-'+_p(now.getMonth()+1);
-    keys=allDates.filter(function(d){return d.indexOf(mp)===0;}).sort().reverse();
-  } else {
-    var wkFrom=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6));
-    keys=allDates.filter(function(d){return d>=wkFrom;}).sort().reverse();
+    var y=now.getFullYear(), m=now.getMonth(), mp=y+'-'+_p(m+1);
+    var mx=1; Object.keys(M).forEach(function(k){ if(k.indexOf(mp)===0 && M[k]>mx) mx=M[k]; });
+    var first=new Date(y,m,1), startDow=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate();
+    var h='<div class="cal-grid">'+['월','화','수','목','금','토','일'].map(function(x){return '<div class="cal-dow">'+x+'</div>';}).join('');
+    for(var i=0;i<startDow;i++) h+='<div class="cal-cell empty"></div>';
+    var tS=0,tL=0;
+    for(var dd=1;dd<=days;dd++){
+      var key=mp+'-'+_p(dd), v=(key<=until)?(M[key]||0):0;
+      if(v>0){ tS+=v; tL+=(L[key]||0); }
+      var bg=v?'rgba(230,81,0,'+(0.12+Math.min(v/mx,1)*0.6).toFixed(2)+')':'#f3f4f6';
+      var tip=key.slice(5)+(v?(' 광고비 '+man(v)+' · 유입 '+(L[key]||0)+((L[key]||0)?' · CPL '+man(v/L[key]):'')):' 집계 전');
+      h+='<div class="cal-cell'+(key===todayKey?' today':'')+'" style="background:'+bg+'" title="'+tip+'"><span class="cd">'+dd+'</span><span class="cv" style="font-size:11px;color:'+(v>mx*0.6?'#fff':'#7c2d12')+'">'+(v?manC(v):'')+'</span></div>';
+    }
+    h+='</div><div style="font-size:11px;color:#64748b;margin-top:7px;text-align:right">합계 <b style="color:#e65100">'+(tS?man(tS):'-')+'</b> · 유입 '+tL+' · CPL <b style="color:#0891b2">'+((tS&&tL)?man(tS/tL):'-')+'</b> <span style="color:#94a3b8">(~'+until.slice(5)+')</span></div>';
+    body.innerHTML=h; return;
   }
-  if(!keys.length){ body.innerHTML='<div style="color:#aaa;text-align:center;padding:12px;font-size:11px">데이터 없음</div>'; return; }
-  var KC='#2563eb',JC='#d97706',WC='#0f9d58',MC='#e65100';
-  // ★ 신규퍼널 폐쇄(2026-12~): 그 이후 날짜는 3명 값 무시, 표시 구간에 11월 이전 날짜가 없으면 3명 컬럼 자체를 숨김
-  var _cut=NF_CLOSE+'-01', show3=keys.some(function(d){return d<_cut;});
-  var _lg=document.querySelector('.sp-legend'); if(_lg) [].slice.call(_lg.children,1).forEach(function(e){ e.style.display=show3?'':'none'; });
-  var _bd=document.getElementById('fd-badge-who'); if(_bd) _bd.textContent=show3?'본사·김·장·우':'본사';
-  if(!show3){
-    var tm=0, hb='<table><thead><tr><th>날짜</th><th style="color:'+MC+'">본사 광고비</th></tr></thead><tbody>';
-    keys.forEach(function(d){ var m=M[d]||0; tm+=m; hb+='<tr><td>'+d.slice(5)+'</td><td style="color:'+MC+';font-weight:700">'+sp(m)+'</td></tr>'; });
-    hb+='<tr class="tot"><td>합계</td><td style="color:'+MC+'">'+sp(tm)+'</td></tr></tbody></table>';
-    body.innerHTML=hb; return;
-  }
-  var hh='<table><thead><tr><th>날짜</th><th style="color:'+MC+'">본사</th><th style="color:'+KC+'">김윤호</th><th style="color:'+JC+'">장윤호</th><th style="color:'+WC+'">우혜림</th><th>합계</th></tr></thead><tbody>';
-  var tM=0,tg=0,tj=0,tw=0;
-  keys.forEach(function(d){
-    var o=(d<_cut)?(G[d]||{w:0,j:0,g:0}):{w:0,j:0,g:0}, m=M[d]||0;
-    tM+=m; tg+=o.g; tj+=o.j; tw+=o.w;
-    var tot=m+(o.g||0)+(o.j||0)+(o.w||0);
-    hh+='<tr><td>'+d.slice(5)+'</td><td style="color:'+MC+';font-weight:700">'+sp(m)+'</td><td>'+sp(o.g)+'</td><td>'+sp(o.j)+'</td><td>'+sp(o.w)+'</td><td style="font-weight:700">'+sp(tot)+'</td></tr>';
+  var ws=new Date(now.getFullYear(),now.getMonth(),now.getDate()); var dow=ws.getDay(); ws.setDate(ws.getDate()-(dow===0?6:dow-1));
+  var rows=[], wmx=1;
+  for(var k=0;k<7;k++){ var dk=new Date(ws); dk.setDate(ws.getDate()+k); var key2=ymd(dk);
+    var ok=key2<=until, sp=ok?(M[key2]||0):0;
+    rows.push({lb:['월','화','수','목','금','토','일'][k]+' '+(dk.getMonth()+1)+'/'+dk.getDate()+(key2===todayKey?' ·오늘':''), key:key2, ok:ok, sp:sp, ld:(L[key2]||0), today:key2===todayKey});
+    if(sp>wmx) wmx=sp; }
+  var h2='<div class="fd-row hd"><span>날짜</span><span>광고비</span><span class="n">금액</span><span class="n">유입</span><span class="n">CPL</span></div>', s1=0,l1=0;
+  rows.forEach(function(x){
+    if(x.ok && x.sp>0){ s1+=x.sp; l1+=x.ld; }
+    h2+='<div class="fd-row'+(x.ok?'':' na')+'"'+(x.today?' style="background:#fff7ed;border-radius:6px"':'')+'><span>'+x.lb+'</span>'
+      +'<span class="wbar"><span style="width:'+(x.ok?Math.round(x.sp/wmx*100):0)+'%"></span></span>'
+      +'<span class="n" style="color:'+(x.ok?'#e65100':'#c2c8d2')+'">'+(x.ok?(x.sp?man(x.sp):'0'):'집계 전')+'</span>'
+      +'<span class="n" style="color:#0f9d58">'+(x.ld||(x.key>todayKey?'':0))+'</span>'
+      +'<span class="n" style="color:#0891b2">'+((x.ok&&x.sp&&x.ld)?man(x.sp/x.ld):'')+'</span></div>';
   });
-  hh+='<tr class="tot"><td>합계</td><td style="color:'+MC+'">'+sp(tM)+'</td><td>'+sp(tg)+'</td><td>'+sp(tj)+'</td><td>'+sp(tw)+'</td><td>'+sp(tM+tg+tj+tw)+'</td></tr></tbody></table>';
-  body.innerHTML=hh;
+  h2+='<div class="fd-row tot"><span>합계</span><span style="font-size:10px;color:#94a3b8;font-weight:600">확정분(~'+until.slice(5)+')</span><span class="n" style="color:#e65100">'+(s1?man(s1):'-')+'</span><span class="n" style="color:#0f9d58">'+l1+'</span><span class="n" style="color:#0891b2">'+((s1&&l1)?man(s1/l1):'-')+'</span></div>';
+  body.innerHTML=h2;
 }
 // ★ [그로스별 광고비] 메타광고비 시트(execData/dash-metaspend)의 _그로스_* 행 → {총괄,우혜림,장윤호,김윤호}
 var _growthSpend = null;
@@ -1545,6 +1560,7 @@ async function loadCalendar(){
   renderCalendar();
   // ★ _calDaily 로드 완료 → 총괄 CPL(cutoff 이후 유입 합산) 재계산
   try{ if(_growthInflow) renderGrowthInflow(); }catch(e){}
+  try{ renderFunnelDaily(); }catch(e){}   // ★ 일별 광고비 표의 유입·CPL 칸
 }
 function _mergeDaily(merged, rows){
   var start=-1;
