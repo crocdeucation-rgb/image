@@ -1020,7 +1020,8 @@ var DASH_BLOCKS = {'갱신':1,'담당자':1,'합계':1,'기간유입':1,'신규�
                    '담당자L':1,'합계L':1,'캠페인L':1,'일자별유입':1,'일별광고비':1,'본사일별광고비':1};
 function isDashBlock(v){ return DASH_BLOCKS[String(v||'').trim()] === 1; }
 var _growthDaily = null;  // ★ 일별 담당자 광고비 {날짜:{w우,j장,g김}}
-var _mainDaily = null;    // ★ 본사(메타) 일별 광고비 {날짜:금액} — 기존 대시보드 전용
+var _mainDaily = null;
+var _mainDailyLive = null;   // ★ [2026-12-07] 본사 일별 광고비 — dash-metaspend '_본사일별_' 행(매일 19:30 메타 수집). 신규퍼널 시트 폐쇄로 이걸 우선 사용    // ★ 본사(메타) 일별 광고비 {날짜:금액} — 기존 대시보드 전용
 var _mdView = 'week';
 var _fdView = 'week';     // ★ 퍼널별 일별 광고비(본사+3명 통합) 주간/월간
 var _gdView = 'week';     // 일별 광고비 주간/월간
@@ -1118,7 +1119,7 @@ function setFdView(v){
 }
 function renderFunnelDaily(){
   var body=document.getElementById('fd-body'); if(!body) return;
-  var G=_growthDaily||{}, M=_mainDaily||{};
+  var G=_growthDaily||{}, M=_mainDailyLive||_mainDaily||{};
   var now=new Date(), _p=function(n){return String(n).padStart(2,'0');};
   var ymd=function(dt){return dt.getFullYear()+'-'+_p(dt.getMonth()+1)+'-'+_p(dt.getDate());};
   var sp=function(n){ n=Number(n)||0; if(n<=0)return '-'; return (n/10000).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})+'만'; };
@@ -1175,8 +1176,10 @@ async function loadGrowthSpend(){
     var rows = parseCSV(await _fsCsv('execData','dash-metaspend'));
     var sp = {};
     var ms = {};   // ★ 월별 3명 광고비 {YYYY-MM:{우혜림,장윤호,김윤호}} — _일별 행 합산
+    var mdl = {};  // ★ 본사 일별 광고비 {YYYY-MM-DD:금액}
     rows.forEach(function(r){
       var k=(r[0]||'').trim();
+      if(k.indexOf('_본사일별_')===0){ mdl[k.replace('_본사일별_','')] = parseInt(r[1])||0; return; }
       if(k.indexOf('_그로스_')===0) sp[k.replace('_그로스_','')] = parseInt(r[1])||0;
       else if(k.indexOf('_일별_')===0){   // _일별_YYYY-MM-DD → [날짜, 우혜림, 장윤호, 김윤호, 합계]
         var _mk=k.replace('_일별_','').slice(0,7);
@@ -1195,6 +1198,7 @@ async function loadGrowthSpend(){
     });
     _growthSpend = sp;
     _growthMonthSpend = ms;   // ★ 월별 3명 광고비 저장 (지난달 탭에서 직전월 조회)
+    if(Object.keys(mdl).length) _mainDailyLive = mdl;
     // 광고비 기준일 → 안내문·카드 라벨의 날짜 반영 (탭별로 다름)
     _updateSpendAsof();
   }catch(e){ _growthSpend = {}; }
@@ -1439,7 +1443,7 @@ function setMdView(v){
 }
 function renderMainDaily(){
   var body=document.getElementById('md-body'); if(!body) return;
-  var D=_mainDaily||{};
+  var D=_mainDailyLive||_mainDaily||{};
   var now=new Date(), _p=function(n){return String(n).padStart(2,'0');};
   var ymd=function(dt){return dt.getFullYear()+'-'+_p(dt.getMonth()+1)+'-'+_p(dt.getDate());};
   var sp=function(n){ n=Number(n)||0; if(n<=0)return '0'; return (n/10000).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})+'만'; };
