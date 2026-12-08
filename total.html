@@ -2416,7 +2416,7 @@ var ALLOW_NAME={
   'w0wiam1004@gmail.com':{name:'장윤호',rank:'지사장'},
   'dbgpfla97@gmail.com':{name:'우혜림',rank:'지점장'},
   'mjhsingle@gmail.com':{name:'문정현',rank:'주임'},
-  'ucastle29@gmail.com':{name:'신우성',rank:'주임'},
+  'ucastle29@gmail.com':{name:'신우성',rank:'주임',nav:true},   // nav:true = 직급과 무관하게 상단 탭 노출
   'qkfka3090@gmail.com':{name:'이승엽',rank:'주임'},
   'ggh0305@gmail.com':{name:'고국희',rank:'사원'},
   'ahlee.sep@gmail.com':{name:'이아현',rank:'사원'},
@@ -2513,7 +2513,7 @@ _fauth.onAuthStateChanged(function(u){
     if(!_on) return;
     // 경영진(파운더·대표이사·이사)만 탭 노출 — 지점장·부지점장·상담원은 숨김(isBoss보다 좁은 기준)
     var _R=(window._me&&window._me.rank)||'';
-    var _exec=['파운더','대표이사','이사'].indexOf(_R)>=0;
+    var _exec=['파운더','대표이사','이사'].indexOf(_R)>=0 || !!(window._me&&ALLOW_NAME[window._me.email]&&ALLOW_NAME[window._me.email].nav);   // [2026-12-08] nav:true 계정도 탭 노출
     _on.style.display=_exec?'':'none';
     // opsnav를 숨기면 그 아래로 피해있던 topnav(내카드·알림)가 붕 뜨므로, 상담원일 땐 상단으로 올림.
     var _tn=document.getElementById('topnav');

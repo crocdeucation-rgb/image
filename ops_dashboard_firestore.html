@@ -1097,7 +1097,7 @@ body.gate-hasbar{padding-top:34px}
     'jny1048@gmail.com':{name:'정나영',rank:'본부장'},
     'careitjoy@gmail.com':{name:'장영주',rank:'팀장'},
     'ansuhee1123@gmail.com':{name:'안수희',rank:'차장'},
-    'ucastle29@gmail.com':{name:'신우성',rank:'주임'}
+    'ucastle29@gmail.com':{name:'신우성',rank:'주임',nav:true}
   };
   // 경영진 = 상단 탭바(opsnav) 노출 대상
   var EXEC_RANKS=['파운더','대표이사','이사','경영총괄'];
@@ -1131,7 +1131,7 @@ body.gate-hasbar{padding-top:34px}
     var pg=document.getElementById('__pregate'); if(pg) pg.parentNode.removeChild(pg);
     try{ sessBar(me); }catch(e){}
     // ★ 경영진만 상단 탭바(opsnav) 노출
-    var exec=EXEC_RANKS.indexOf(me.rank)>=0;
+    var exec=EXEC_RANKS.indexOf(me.rank)>=0 || !!me.nav;   // [2026-12-08] nav:true 계정도 탭 노출
     var on=document.getElementById('opsnav');
     if(on) on.style.display=exec?'':'none';
     // ★ Firestore 로더 깨우기 (명단 통과 확정 후)
