@@ -281,6 +281,7 @@ body:has(#agate.hidden) #opsnav,body:has(#authGate.hidden) #opsnav,body:has(#sga
 .bar.in-el{border-left-color:var(--web)}
 .bar.in-ecl{border-left-color:var(--pos)}
 .bar.in-ml{border-left-color:#DDE3EC}
+.bar .fill.fill-nh{background:linear-gradient(90deg,#2BA89A,#5CC9BC)}
 .bar.in-ml .fill{background:linear-gradient(90deg,#AEB8C9,#C6CEDC)}
 .bar.in-ml .nm,.bar.in-ml .rk,.bar.in-ml .outlbl{color:#8A94A6}
 .mlhd{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding-left:2px}
@@ -1529,9 +1530,10 @@ var _dmMap={}; _dmArr.forEach(function(r){ _dmMap[r.name]=r; });
 var a=arr.slice();
 a.sort(function(x,y){
   // ★ [2026-12-09] 인원 파악 안 되는 지점(더온·수호·오름 등)은 어떤 정렬이든 순위에서 빼고 맨 아래 별도 구역
-  var ux=!BH[x.name], uy=!BH[y.name];
-  if(ux!==uy) return ux?1:-1;
-  if(ux) return y.sales-x.sales;
+  // ★ [2026-12-09 수정] 독립 지사라 순위엔 포함. 인원 미파악 지점은 1인당순일 때만 맨 아래로(1인당 계산 불가).
+  if(sortKey==='per'){ var ux=!BH[x.name], uy=!BH[y.name];
+    if(ux!==uy) return ux?1:-1;
+    if(ux) return y.sales-x.sales; }
   if(sortKey==='per') return (y.sales/BH[y.name])-(x.sales/BH[x.name]);
   if(sortKey==='set') return y.set-x.set;
   if(sortKey==='visit') return (y.visit||0)-(x.visit||0);
@@ -1547,10 +1549,12 @@ var _isPer=(sortKey==='per');
 var _goal=head*BR_GOAL_PER;
 var _pct=head?Math.round(x.sales/_goal*100):0;
 var _over=head && x.sales>_goal;
-var w=head?(x.sales?Math.max(Math.min(x.sales/_goal*100,100),2):0):0;
+// 인원 미파악 지점: 목표가 없으니 총매출/1억 고정 눈금 + 청록색 막대로 구분
+var w=x.sales?Math.max(Math.min(x.sales/(head?_goal:1e8)*100,100),2):0;
 var lbl=_isPer?(head?(per?eokman(per):'0'):'인원 -'):won(x.sales);
 var _goalTxt=head?('<span class="brgoal'+(_over?' ok':'')+'">목표 '+eokman(_goal)+' · '+_pct+'%</span>'):'';
-if(!head && !_unkShown){ _unkShown=true; h+='<div class="br-unk-sep">순위 제외 — 인원 파악 안 됨 (인사 보고 대상 아님) · 매출순 참고</div>'; }
+var _noRank=(_isPer&&!head);
+if(_noRank && !_unkShown){ _unkShown=true; h+='<div class="br-unk-sep">1인당 순위 제외 — 인원 미파악 지점 (매출 순)</div>'; }
 var _hi=function(k){ return sortKey===k?' bm-hi':''; };
 var _cxs=cxTag(x.cxa,'sang');
 // [2026-09] 한 줄 나열 — 정렬 기준(sortKey) 항목만 진하게. 매출순은 막대가 매출이라 우측 강조 없음.
@@ -1574,7 +1578,7 @@ var metaLine='<span class="bml">'
 var inside=w>=18;var _sh=((sortKey==='sales'||sortKey==='per')?' bm-hi':'');
 var lblhtml=inside?('<span'+(_sh?' class="bm-hi"':'')+'>'+lbl+'</span>'):'';
 // [2026-09] 막대가 짧을 때 매출값이 보라 영역 위에 겹쳐 안 보이던 문제 — fill 오른쪽으로 밀어낸다
-var outlbl=inside?'':('<span class="outlbl'+_sh+'" style="left:calc('+w+'% + 8px)'+((!head)?';color:#9aa3b0;font-weight:600':'')+'">'+lbl+'</span>');
+var outlbl=inside?'':('<span class="outlbl'+_sh+'" style="left:calc('+w+'% + 8px)'+'">'+lbl+'</span>');
 // [2026-09-09] 지점 순위변동 ▲▼ — 매출순 정렬일 때만 (다른 정렬은 순위 기준 달라 숨김)
 var _bmv='';
 if(sortKey==='sales'){ var _br=_dmMap[x.name];
@@ -1583,8 +1587,8 @@ if(sortKey==='sales'){ var _br=_dmMap[x.name];
 // [2026-09-09] 지점 사진 — Firebase(branchProfiles) 우선, 없으면 이니셜 원형. (지점장이 지점카드에서 등록)
 var _bpr=(window.__branchProfiles&&window.__branchProfiles[x.name])||{};
 var _bimg=_bpr.photoURL?('<img src="'+_bpr.photoURL+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&head?' t':'')+'">'+(head?(i+1):'–')+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+_goalTxt+'<div class="fill" style="width:'+w+'%'+(w?'':';display:none')+'">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+metaLine+'</div></div>';});
-return '<div class="pgcap">막대 = 지점 목표(인원 × 1인당 1,200만) 대비 달성률 · 점선 = 1인당 900만</div>'+h;}
+h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!_noRank?' t':'')+'">'+(_noRank?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+_goalTxt+'<div class="fill'+(head?'':' fill-nh')+'" style="width:'+w+'%'+(w?'':';display:none')+'">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+metaLine+'</div></div>';});
+return '<div class="pgcap">막대 = 지점 목표(인원 × 1인당 1,200만) 대비 달성률 · 점선 = 1인당 900만 · <span style="color:#2BA89A">청록 = 인원 미파악 지점(총매출/1억 기준)</span></div>'+h;}
 function barsDv(arr){var mx=Math.max.apply(null,arr.map(function(x){return x.sales;}))||1;var h='';
 arr.forEach(function(x,i){var w=Math.max(x.sales/mx*100,3);
 var ins=w>=18;h+='<div class="bar"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div><div class="nm">'+x.name+'</div><div class="track"><div class="fill" style="width:'+w+'%">'+(ins?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ins?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b> · 1인당 <b>'+won(x.per)+'</b></div></div>';});return h;}
