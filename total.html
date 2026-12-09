@@ -1144,8 +1144,9 @@ var BRANCH_HEAD = {
   // ★ [2026-12-09] hr.html 12월 상담부 재직(현재) 기준으로 맞춤 — 가산13 · 파인더마포12 · 메이킷위드 부천7 · 부평5 · 메이킷위드 수원4 · 파인더루원5 · 스카이2
   //   (월중 입·퇴사 반영 평균인원은 Buildtotaldata.gs에서 계산하도록 이관 예정)
   '가산연합센터':13, '메이킷위드':11, '메이킷위드 부천':7, '부평지점':5, '마포연합센터':11, '파인더마포':12,
-  '수호에듀':11, '마곡지점':7, '더온에듀':6, '수원지점':5, '메이킷위드 수원':4,
-  '파인더루원':5, '스카이에듀':2, '오름에듀':2
+  '마곡지점':7, '수원지점':5, '메이킷위드 수원':4,
+  '파인더루원':5, '스카이에듀':2
+  // 수호·더온·오름 = 인사기록 없음(인원 미파악) → 고정값 두지 않음
 };
 // ★ [2026-12-09] 인원 파악 안 되는 지점 — 1인당 산출 안 함(정직 표기). 1인당순에서 맨 아래로.
 var HEAD_UNKNOWN = {'수호에듀':1, '스카이에듀':1, '더온에듀':1};
@@ -1523,6 +1524,7 @@ function _bhHeads(){
 function barsBr(arr,sortKey){ sortKey=sortKey||'sales';   // ★ [2026-12-09] 기본 = 매출순 (1인당은 토글)
 if(!window.__BHreq && typeof fsLoad==='function'){ window.__BHreq=1;
   fsLoad('branch-head').then(function(d){ window.__BH=d;
+    try{ if(typeof renderTrend==='function') renderTrend(); }catch(_e){}
     if((window.__curTab||0)===0 && window.__D){ var _b=document.getElementById('body'); if(_b){ _b.innerHTML=barsBr(window.__D.branches, window.__brSort||'sales'); setTimeout(attachCardClicks,50); } }
   }).catch(function(){});
 }
@@ -1794,15 +1796,19 @@ function drawChart(i){
     }
   }
   svg+='</svg>';
-  var head=(typeof BRANCH_HEAD!=='undefined'?BRANCH_HEAD:{})[b.name], last=null;
+  var head=0, last=null;
   for(var _j=s.length-1;_j>=0;_j--){ if(s[_j].sales!=null){last=s[_j];break;} }
+  // ★ [2026-12-09] 인원 = 인사기록 월평균 재직(branch-head). 하드코딩 제거 — 인사기록에 없는 지점(수호·더온·오름)은 인원·1인당 표시 안 함.
+  if(last){ var _B=window.__BH||{}, _mk=new Date().getFullYear()+'-'+('0'+last.m).slice(-2);
+    var _M=(_B.avg&&_B.avg[_mk])||(_B.months&&_B.months[_mk])||null;
+    if(_M){ head=_M[b.name]||0; if(!head){ for(var _o in TREND_SUCCESSOR){ if(TREND_SUCCESSOR[_o]===b.name && _M[_o]) head+=_M[_o]; } } } }
   var lcNote='';
   if(lc){
     if(lc.off) lcNote=' · <span style="color:#F06595;font-weight:800">'+lc.y+'년 '+lc.m+'월 '+lc.label+'</span>';
     else lcNote=' · <span style="color:#F06595;font-weight:800">'+lc.m+'월 '+lc.label+'</span>';
     if(lc.pre) lcNote+=' <span style="color:#8A94A6;font-size:11px">('+lc.pre+')</span>';
   }
-  var info = (head && last) ? '<div class="dbinfo"><b>'+b.name+'</b> · '+head+'명 · '+last.m+'월 1인당 '+eokman(Math.round(last.sales/head))+lcNote+'</div>'
+  var info = (head && last) ? '<div class="dbinfo"><b>'+b.name+'</b> · '+last.m+'월 평균 '+head+'명 · 1인당 '+eokman(Math.round(last.sales/head))+lcNote+'</div>'
                   : '<div class="dbinfo"><b>'+b.name+'</b>'+lcNote+'</div>';
   document.getElementById('d_chart').innerHTML=info+svg+'<div class="dlegend"><span class="lg v2">● 매출</span><span class="lg v1">● 세팅(건)</span></div>';
 }
@@ -3732,7 +3738,7 @@ window.fdToBranch=function(brName){
   var D=window.__D||{};
   var br=null; (D.branches||[]).forEach(function(b){ if(b.name===brName) br=b; });
   var members=(D.persons||[]).filter(function(p){ return p.team===brName; }).sort(function(a,b){return (b.sales||0)-(a.sales||0);});
-  var head=(typeof BRANCH_HEAD!=='undefined'?BRANCH_HEAD:{})[brName]||members.length||0;
+  var head=(typeof _bhHeads==='function'?_bhHeads().map:{})[brName]||'-';   // ★ 하드코딩 제거 — 인사기록(branch-head) 기준, 없으면 '-'
   var per=(br&&br.ord)?Math.round(br.sales/br.ord):0;
   var h='<div class="fd-brcard">';
   h+='<button class="fd-back" onclick="fdRun()">‹ 목록으로</button>';
