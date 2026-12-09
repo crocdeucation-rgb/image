@@ -69,7 +69,7 @@ body{overflow-x:hidden}
 .bar .track{flex:1;background:var(--barbg);border-radius:7px;height:26px;overflow:hidden}
 .bar .fill{height:100%;border-radius:7px;background:linear-gradient(90deg,var(--v1),var(--v2));display:flex;align-items:center;justify-content:flex-end;padding-right:9px}
 .bar .fill span{color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
-.bar .track{position:relative}.pgtick{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(112,72,232,.45);z-index:2;pointer-events:none}.pgcap{font-size:11px;color:#9aa3b0;font-weight:700;text-align:right;margin:0 0 4px}.bar .outlbl{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}
+.bar .track{position:relative}.pgtick{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(112,72,232,.45);z-index:2;pointer-events:none}.brgoal{font-size:11px;font-weight:800;color:#7048E8;margin-right:8px;white-space:nowrap}.brgoal.ok{color:#0f9d58}.brgoal.na{color:#9aa3b0;font-weight:600}.pgcap{font-size:11px;color:#9aa3b0;font-weight:700;text-align:right;margin:0 0 4px}.bar .outlbl{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}
 .bar .meta{width:200px;text-align:right;font-size:11px;color:var(--soft);flex-shrink:0}
 .bar .meta.meta-br{width:250px;text-align:right;padding-left:14px}
 .meta-br .bml{display:inline-flex;gap:10px;flex-wrap:nowrap;white-space:nowrap;justify-content:flex-end;align-items:center}
@@ -1148,6 +1148,8 @@ var BRANCH_HEAD = {
 var HEAD_UNKNOWN = {'수호에듀':1, '스카이에듀':1, '더온에듀':1};
 // ★ [2026-12-09] 막대 고정 눈금 — 1등이 꽉 차지 않게. 1인당=1,000만 / 총매출=1억 (넘으면 끝까지 + 표시)
 var BAR_SCALE_PER = 10000000, BAR_SCALE_SALES = 100000000;
+// ★ [2026-12-09] 지점 목표 = 인원 × 1인당 1,000만 / 중간단계(점선) = 1인당 700만. 막대 = 목표 대비 달성률.
+var BR_GOAL_PER = 10000000, BR_MID_PER = 7000000;
 // [2026-09] MVP 시상식 — 종결달 트로피 5종. Phase2(이모지/저격)용 data-target 후크 심음.
 function renderAwards(D){
   var el = document.getElementById('mvp-awards');
@@ -1541,10 +1543,13 @@ a.forEach(function(x,i){
 var head=BH[x.name]||0; var _unk=!head;
 var per=head?Math.round(x.sales/head):0;
 var _isPer=(sortKey==='per');
-var _val=_isPer?per:x.sales, _sc=_isPer?BAR_SCALE_PER:BAR_SCALE_SALES;
-var _over=_val>_sc;
-var w=_val?Math.max(Math.min(_val/_sc*100,100),2):0;
-var lbl=_isPer?(head?(per?eokman(per):'0')+(_over?'+':''):'인원 -'):won(x.sales)+(_over?' (1억+)':'');
+// 막대: 1인당순 = 1인당/1,000만 · 그 외 = 매출/(인원×1,000만). 둘 다 '목표 대비 달성률'로 같은 값 → 점선 70% = 1인당 700만.
+var _goal=head*BR_GOAL_PER;
+var _pct=head?Math.round(x.sales/_goal*100):0;
+var _over=head && x.sales>_goal;
+var w=head?(x.sales?Math.max(Math.min(x.sales/_goal*100,100),2):0):0;
+var lbl=_isPer?(head?(per?eokman(per):'0'):'인원 -'):won(x.sales);
+var _goalTxt=head?('<span class="brgoal'+(_over?' ok':'')+'">목표 '+eokman(_goal)+' · '+_pct+'%</span>'):'<span class="brgoal na">목표 없음</span>';
 if(_isPer && !head && !_unkShown){ _unkShown=true; h+='<div class="br-unk-sep">인사 보고 대상 아님 — 인원 - · 1인당 산출 안 함 (매출순)</div>'; }
 var _hi=function(k){ return sortKey===k?' bm-hi':''; };
 var _cxs=cxTag(x.cxa,'sang');
@@ -1562,7 +1567,7 @@ var metaLine='<span class="bml">'
 var inside=w>=18;var _sh=((sortKey==='sales'||sortKey==='per')?' bm-hi':'');
 var lblhtml=inside?('<span'+(_sh?' class="bm-hi"':'')+'>'+lbl+'</span>'):'';
 // [2026-09] 막대가 짧을 때 매출값이 보라 영역 위에 겹쳐 안 보이던 문제 — fill 오른쪽으로 밀어낸다
-var outlbl=inside?'':('<span class="outlbl'+_sh+'" style="left:calc('+w+'% + 8px)'+((_isPer&&!head)?';color:#9aa3b0;font-weight:600':'')+'">'+lbl+'</span>');
+var outlbl=inside?'':('<span class="outlbl'+_sh+'" style="left:calc('+w+'% + 8px)'+((!head)?';color:#9aa3b0;font-weight:600':'')+'">'+lbl+'</span>');
 // [2026-09-09] 지점 순위변동 ▲▼ — 매출순 정렬일 때만 (다른 정렬은 순위 기준 달라 숨김)
 var _bmv='';
 if(sortKey==='sales'){ var _br=_dmMap[x.name];
@@ -1571,7 +1576,8 @@ if(sortKey==='sales'){ var _br=_dmMap[x.name];
 // [2026-09-09] 지점 사진 — Firebase(branchProfiles) 우선, 없으면 이니셜 원형. (지점장이 지점카드에서 등록)
 var _bpr=(window.__branchProfiles&&window.__branchProfiles[x.name])||{};
 var _bimg=_bpr.photoURL?('<img src="'+_bpr.photoURL+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!(_isPer&&!head)?' t':'')+'">'+((_isPer&&!head)?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track"><div class="fill" style="width:'+w+'%">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+metaLine+'</div></div>';});return h;}
+h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!(_isPer&&!head)?' t':'')+'">'+((_isPer&&!head)?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+'<div class="fill" style="width:'+w+'%">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+_goalTxt+metaLine+'</div></div>';});
+return '<div class="pgcap">막대 = 지점 목표(인원 × 1인당 1,000만) 대비 달성률 · 점선 = 1인당 700만</div>'+h;}
 function barsDv(arr){var mx=Math.max.apply(null,arr.map(function(x){return x.sales;}))||1;var h='';
 arr.forEach(function(x,i){var w=Math.max(x.sales/mx*100,3);
 var ins=w>=18;h+='<div class="bar"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div><div class="nm">'+x.name+'</div><div class="track"><div class="fill" style="width:'+w+'%">'+(ins?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ins?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b> · 1인당 <b>'+won(x.per)+'</b></div></div>';});return h;}
