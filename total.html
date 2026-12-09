@@ -1738,8 +1738,36 @@ function drawChart(i){
                   : '<div class="dbinfo"><b>'+b.name+'</b>'+lcNote+'</div>';
   document.getElementById('d_chart').innerHTML=info+svg+'<div class="dlegend"><span class="lg v2">● 매출</span><span class="lg v1">● 세팅(건)</span></div>';
 }
+// ★ [2026-12-09] 지점 추이 계승 — 개명/합병된 지점을 현재 이름 하나로 합산(월별 매출·세팅 더함).
+//   메이킷위드→메이킷위드 부천 / 수원지점→메이킷위드 수원 / 마포연합센터→파인더마포 (모두 2026.11 개명, 같은 지점)
+//   마곡지점은 2026.11 흡수(개명 아님) — 합칠지 결정 전이라 아래 플래그로 분리. true면 마곡 과거분을 파인더마포에 합산.
+var TREND_MERGE_MAGOK=false;
+var TREND_SUCCESSOR={'메이킷위드':'메이킷위드 부천','수원지점':'메이킷위드 수원','마포연합센터':'파인더마포'};
+function _mergeBranchTrend(dk){
+  if(!dk||!dk.branchTrend||!dk.branchTrend.branches) return;
+  var map={}; for(var k in TREND_SUCCESSOR) map[k]=TREND_SUCCESSOR[k];
+  if(TREND_MERGE_MAGOK) map['마곡지점']='파인더마포';
+  var out=[], idx={};
+  dk.branchTrend.branches.forEach(function(b){
+    var nm=map[b.name]||b.name;
+    if(idx[nm]==null){ idx[nm]=out.length; out.push({name:nm, series:[], launch:null, _m:{}}); }
+    var t=out[idx[nm]];
+    if(b.name===nm && b.launch) t.launch=b.launch; else if(!t.launch && b.launch && nm===b.name) t.launch=b.launch;
+    (b.series||[]).forEach(function(x){
+      var o=t._m[x.m]||(t._m[x.m]={m:x.m, sales:null, set:null});
+      if(x.sales!=null) o.sales=(o.sales||0)+x.sales;
+      if(x.set!=null)   o.set=(o.set||0)+x.set;
+    });
+  });
+  out.forEach(function(t){
+    t.series=Object.keys(t._m).map(function(m){return t._m[m];}).sort(function(a,b){return a.m-b.m;});
+    delete t._m;
+  });
+  dk.branchTrend.branches=out;
+}
 function renderDukji(D){
   window.__DK=D.dukji||null;
+  try{ _mergeBranchTrend(window.__DK); }catch(_e){}
   if(typeof renderUpset==='function'){ try{ renderUpset(D); }catch(_e){} }
   var wrap=document.querySelector('.dukji-wrap');
   if(!window.__DK){if(wrap)wrap.style.display='none';return;}
