@@ -1514,6 +1514,8 @@ function _bhMonthKey(){
 }
 function _bhHeads(){
   var B=window.__BH; var mk=_bhMonthKey();
+  // ★ [2026-12-09] 총원 = 월평균 재직 인원(인사기록 재직일수 가중, branch-head.avg). 없으면 월말 인원(months)으로.
+  if(B && B.avg && B.avg[mk]) return {map:B.avg[mk], live:true, mk:mk, avg:true};
   if(B && B.months && B.months[mk]) return {map:B.months[mk], live:true, mk:mk};
   var fb={}; for(var k in BRANCH_HEAD){ if(!HEAD_UNKNOWN[k]) fb[k]=BRANCH_HEAD[k]; }
   return {map:fb, live:false, mk:mk};
@@ -1569,7 +1571,7 @@ var metaLine='<span class="bml">'
   +'<span class="bm">오더 <b>'+x.ord+'</b></span>'
   +(_isPer?'<span class="bm">매출 <b>'+eokman(x.sales)+'</b></span>':'')
   +(head?'</span><span class="bml">'
-  +'<span class="bm" title="월말 재직 인원">총원 <b>'+(head||'-')+'</b></span>'
+  +'<span class="bm" title="월평균 재직 인원 (인사기록 재직일수 기준 · 중도 입퇴사는 일한 날만큼만 반영)">총원 <b>'+(head||'-')+'</b></span>'
   +'<span class="bm'+_hi('per')+'" title="매출 ÷ 총원">총원당 <b>'+(per?eokman(per):'-')+'</b></span>'
   +(_W?'</span><span class="bml">'
   +'<span class="bm" title="일평균 근무인원'+(_wv!=null?'':' — 데이터 수집 중')+'">일평균 <b>'+(_wv!=null?(Math.round(_wv*10)/10):'-')+'</b></span>'
@@ -1589,7 +1591,7 @@ if(sortKey==='sales'){ var _br=_dmMap[x.name];
 var _bpr=(window.__branchProfiles&&window.__branchProfiles[x.name])||{};
 var _bimg=_bpr.photoURL?('<img src="'+_bpr.photoURL+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
 h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!_noRank?' t':'')+'">'+(_noRank?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+_goalTxt+'<div class="fill'+(head?'':' fill-nh')+(_over?' fill-over':'')+'" style="width:'+w+'%'+(w?'':';display:none')+'">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+metaLine+'</div></div>';});
-return '<div class="pgcap">막대 = 지점 목표(인원 × 1인당 1,200만) 대비 달성률 · 점선 = 1인당 900만 · <span style="color:#2BA89A">청록 = 인원 미파악 지점(총매출/1억 기준)</span></div>'+h;}
+return '<div class="pgcap">막대 = 지점 목표(인원 × 1인당 1,200만) 대비 달성률 · 점선 = 1인당 900만 · 총원 = 월평균 재직(인사기록) · <span style="color:#2BA89A">청록 = 인원 미파악 지점(총매출/1억 기준)</span></div>'+h;}
 function barsDv(arr){var mx=Math.max.apply(null,arr.map(function(x){return x.sales;}))||1;var h='';
 arr.forEach(function(x,i){var w=Math.max(x.sales/mx*100,3);
 var ins=w>=18;h+='<div class="bar"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div><div class="nm">'+x.name+'</div><div class="track"><div class="fill" style="width:'+w+'%">'+(ins?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ins?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b> · 1인당 <b>'+won(x.per)+'</b></div></div>';});return h;}
