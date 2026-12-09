@@ -1642,7 +1642,7 @@ var PG4={full:15000000, mark:10000000, top:25000000};
 // ★ [2026-12-09] 사업 장당(매출÷세팅 장수) 3단계 — 10장 이상 받은 사람만 판정. 200만 / 220만 / 240만 (2026-06~11 기준 약 37% / 25% / 17% 통과, 평균 약 185만)
 var JD={min:10, mark:2000000, goal:2200000, top:2400000, avg:1800000};
 function _jdTag(x){
-  if(!(x.set>=JD.min)) return ' <span class="jd jd-na" title="장당 판정은 '+JD.min+'장 이상부터">'+(x.set||0)+'장</span>';
+  if(!(x.set>=JD.min)) return ' <span class="jd jd-na" title="장당 판정은 '+JD.min+'장 이상부터">'+JD.min+'장 미만</span>';
   var v=x.sales/x.set;
   if(v>=JD.top)  return ' <span class="jd jd-top" title="장당 240만 이상">🔥 장당 슈퍼</span>';
   if(v>=JD.goal) return ' <span class="jd jd-ok" title="장당 220만 이상">장당 달성</span>';
@@ -1679,12 +1679,12 @@ function _mlRow(x,i,tier){
   var _pup=(window.__profiles&&window.__profiles[x.name]&&window.__profiles[x.name].photoURL)||'';
   var _purl=_pup||(_prm?('https://raw.githubusercontent.com/crocdeucation-rgb/image/main/report/photos/'+_prm+'.jpg'):'');
   var _pimg=_purl?('<img src="'+_purl+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-  return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+(_p4?' · 사원 기준':(_noG?' · 기준 미적용':(seg==='saup'?(_sCap?' · 수도권 기준':' · 기본 기준'):'')))+'</span></div><div class="track">'+(_noG?'':'<i class="pgtick" style="left:'+(PGx.mark/PGx.full*100)+'%"></i>')+_pPill+'<div class="fill'+(w>=50?' fill-over':'')+(_noG?' fill-nh':'')+'" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>'+_jdTag(x)) : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
+  return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+(_p4?' · 사원 기준':(_noG?' · 기준 미적용':(seg==='saup'?(_sCap?' · 수도권 기준':' · 기본 기준'):'')))+'</span></div><div class="track">'+(_noG?'':'<i class="pgtick" style="left:'+(PGx.mark/PGx.full*100)+'%"></i>')+_pPill+'<div class="fill'+(w>=50?' fill-over':'')+(_noG?' fill-nh':'')+'" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('세팅 <b>'+(x.set||0)+'</b>장 · 오더 <b>'+(x.ord||0)+'</b> · 장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>'+_jdTag(x)) : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
 }
 var h='<div class="pgcap" style="line-height:1.7">'+(seg==='saup'
-  ? '<b>수도권 사업부</b> · 점선 5천만 · 목표(막대 끝) 6천만 · 🔥 슈퍼 달성 7천만 이상<br><b>기본 (지방 사업부·그 외 팀)</b> · 점선 4천만 · 목표(막대 끝) 5천만 · 🔥 슈퍼 달성 6천만 이상<br><b>장당</b>(10장 이상) · 200만↑ · 달성 220만↑ · 🔥 슈퍼 240만↑ · <span style="color:#D9480F">평균(180만) 미만 표시</span> · 이름 아래에 적용 기준 표시'
+  ? '<b>수도권 사업부</b> · 점선 5천만 · 목표(막대 끝) 6천만 · 🔥 슈퍼 달성 7천만 이상<br><b>기본 (지방 사업부·그 외 팀)</b> · 점선 4천만 · 목표(막대 끝) 5천만 · 🔥 슈퍼 달성 6천만 이상<br><b>장당</b> = 매출 ÷ 세팅 장수 (10장 이상만 판정) · 200만↑ · 달성 220만↑ · 🔥 슈퍼 240만↑ · <span style="color:#D9480F">평균(180만) 미만 표시</span><br>오른쪽: 세팅 장수 · 오더 · 장당 — 이름 아래에 적용 기준 표시'
   : '<b>간부·정규 (주임 이상)</b> · 점선 2천만 · 목표(막대 끝) 3천만 · 🔥 슈퍼 달성 4천만 이상<br><b>사원급 (주4·주5일사원·파트·인턴)</b> · 점선 1천만 · 목표(막대 끝) 1천5백만 · 🔥 슈퍼 달성 2천5백만 이상<br><span style="color:#2BA89A">청록 = 근무형태 미파악(기준 미적용)</span> · 이름 아래에 적용 기준 표시')
-  +'</div>'+'<details class="pgwhy"><summary>ⓘ 기준 설명</summary><div class="pgwhy-b">'+'막대는 1등 매출에 맞춰 늘어나지 않고, <b>정해진 기준값</b>을 채워가는 방식입니다. 그래서 달마다·사람마다 같은 눈금으로 비교됩니다.<br>'+'지점과 같은 3단계입니다.<br>'+'<b>점선 '+PG.ml+'</b> — 중간 단계.<br>'+'<b>목표 '+PG.fl+'</b> — 막대가 끝까지 차는 지점. 넘으면 "목표 달성"이 표시됩니다.<br>'+'<b>🔥 슈퍼 달성 '+PG.tl+' 이상</b> — 넘으면 금색 배지.<br>'+(seg==='saup'?'사업 기준은 권역별 두 벌입니다.<br><b>수도권 사업부 (수도권1~4팀)</b> — 점선 5천만 · 목표 6천만 · 슈퍼 달성 7천만.<br><b>기본 (지방 사업부·그 외 팀)</b> — 점선 4천만 · 목표 5천만 · 슈퍼 달성 6천만. 충청전라·경상·PM팀·수호·더온 등 수도권 팀이 아닌 전원에게 적용됩니다.<br>수도권이 방문 세팅 장수와 장당 매출이 높아 1천만씩 높게 잡았습니다. 최근 6개월 실적으로 보면 두 권역 모두 절반쯤이 점선, 네 명 중 한 명쯤이 목표, 여섯 명 중 한 명쯤이 슈퍼 달성입니다. 이름 아래에 적용 기준이 표시됩니다.<br><b>장당 매출</b> — 매출 ÷ 세팅 장수. 장수를 많이 받아 매출이 큰 것과 한 장 한 장을 잘 살린 것을 구분하려고 따로 봅니다. 10장 이상 받은 사람만 판정하고, 200만 이상 / 220만 이상(장당 달성) / 240만 이상(장당 슈퍼)으로 표시합니다. 사업부 평균(약 180만)에 못 미치면 "장당 평균↓"로 표시됩니다. 매출 목표 달성 여부와는 별개입니다.':'상담 기준(2천·3천·4천만)은 꾸준왕 기준 · 3천만 · 상담부 리본 기준(4천만)입니다.<br>상담 기준은 두 벌입니다.<br><b>간부·정규 (주임 이상)</b> — 점선 2천만 · 목표 3천만 · 슈퍼 달성 4천만.<br><b>사원급 (주4일사원·주5일사원·파트·인턴)</b> — 점선 1천만 · 목표 1천5백만 · 슈퍼 달성 2천5백만. 이름 아래 "사원 기준"으로 표시되고, 막대도 그 목표 대비로 찹니다.<br>구분은 인사기록의 직급을 따릅니다. 순위는 똑같이 매출순입니다.<br><b>청록 막대</b> — 인사기록에 없는 독립 지사 소속(근무형태 미파악). 어느 기준을 줄지 알 수 없어 목표·점선 없이 매출만 표시합니다.')+'</div></details>', _prev=0;
+  +'</div>'+'<details class="pgwhy"><summary>ⓘ 기준 설명</summary><div class="pgwhy-b">'+'막대는 1등 매출에 맞춰 늘어나지 않고, <b>정해진 기준값</b>을 채워가는 방식입니다. 그래서 달마다·사람마다 같은 눈금으로 비교됩니다.<br>'+'지점과 같은 3단계입니다.<br>'+'<b>점선 '+PG.ml+'</b> — 중간 단계.<br>'+'<b>목표 '+PG.fl+'</b> — 막대가 끝까지 차는 지점. 넘으면 "목표 달성"이 표시됩니다.<br>'+'<b>🔥 슈퍼 달성 '+PG.tl+' 이상</b> — 넘으면 금색 배지.<br>'+(seg==='saup'?'사업 기준은 권역별 두 벌입니다.<br><b>수도권 사업부 (수도권1~4팀)</b> — 점선 5천만 · 목표 6천만 · 슈퍼 달성 7천만.<br><b>기본 (지방 사업부·그 외 팀)</b> — 점선 4천만 · 목표 5천만 · 슈퍼 달성 6천만. 충청전라·경상·PM팀·수호·더온 등 수도권 팀이 아닌 전원에게 적용됩니다.<br>수도권이 방문 세팅 장수와 장당 매출이 높아 1천만씩 높게 잡았습니다. 최근 6개월 실적으로 보면 두 권역 모두 절반쯤이 점선, 네 명 중 한 명쯤이 목표, 여섯 명 중 한 명쯤이 슈퍼 달성입니다. 이름 아래에 적용 기준이 표시됩니다.<br><b>오른쪽 숫자 읽는 법</b> — 세팅 = 그 달 방문 세팅된 장수, 오더 = 계약된 건수, 장당 = 매출 ÷ 세팅 장수. 세팅을 많이 받으면 매출이 커지기 쉬워서, 매출(막대)과 장당(배지)을 함께 봐야 합니다. 예: 매출 목표를 달성했어도 장당이 평균 미만이면 \"장수로 만든 매출\"이고, 매출은 낮아도 장당이 높으면 \"받은 장을 잘 살린\" 경우입니다.<br><b>장당 매출</b> — 매출 ÷ 세팅 장수. 장수를 많이 받아 매출이 큰 것과 한 장 한 장을 잘 살린 것을 구분하려고 따로 봅니다. 10장 이상 받은 사람만 판정하고, 200만 이상 / 220만 이상(장당 달성) / 240만 이상(장당 슈퍼)으로 표시합니다. 사업부 평균(약 180만)에 못 미치면 "장당 평균↓"로 표시됩니다. 매출 목표 달성 여부와는 별개입니다.':'상담 기준(2천·3천·4천만)은 꾸준왕 기준 · 3천만 · 상담부 리본 기준(4천만)입니다.<br>상담 기준은 두 벌입니다.<br><b>간부·정규 (주임 이상)</b> — 점선 2천만 · 목표 3천만 · 슈퍼 달성 4천만.<br><b>사원급 (주4일사원·주5일사원·파트·인턴)</b> — 점선 1천만 · 목표 1천5백만 · 슈퍼 달성 2천5백만. 이름 아래 "사원 기준"으로 표시되고, 막대도 그 목표 대비로 찹니다.<br>구분은 인사기록의 직급을 따릅니다. 순위는 똑같이 매출순입니다.<br><b>청록 막대</b> — 인사기록에 없는 독립 지사 소속(근무형태 미파악). 어느 기준을 줄지 알 수 없어 목표·점선 없이 매출만 표시합니다.')+'</div></details>', _prev=0;
 ML_TIERS.forEach(function(T){
   var _to=Math.min(T.to,N);
   if(_to<=_prev){ _prev=_to; return; }   // 인원이 적어 빈 구간이면 헤더도 안 띄움
@@ -2561,7 +2561,7 @@ branchProfilesStart();
 var _me=null;   // {email,name,rank}
 // [2026-09] 권한 판별 — 부서장·경영진만 사업 실적·취소 표기 열람
 function isBoss(){ var M=(window._me||{}); var R=M.rank||''; var E=(M.email||'').toLowerCase();
-  return ['파운더','대표이사','이사','지사장','지점장','부지점장'].indexOf(R)>=0 || ['ansuhee1123@gmail.com'].indexOf(E)>=0; }
+  return ['파운더','대표이사','이사','경영총괄','지사장','지점장','부지점장'].indexOf(R)>=0 || ['ansuhee1123@gmail.com'].indexOf(E)>=0; }
 window.isBoss=isBoss;
 // allowlist 이메일→이름·직급 (표시용). 규칙은 Firestore가 강제, 여긴 이름 표시만.
 var ALLOW_NAME={
@@ -2609,7 +2609,7 @@ var ALLOW_NAME={
   'pjskimbo8@gmail.com':{name:'박민수',rank:'사원'},
   'ksj245180@gmail.com':{name:'권순재',rank:'사원'},
   'eunbini592@gmail.com':{name:'이은빈',rank:'사원'},
-  'kanghansara@gmail.com':{name:'김사라',rank:'차장'},
+  'kanghansara@gmail.com':{name:'김사라',rank:'경영총괄'},
   'rkdaudwn8921@gmail.com':{name:'강명주',rank:'주임'},
   'narae1619@gmail.com':{name:'하나래',rank:'사원'},
   'wkddnjswhd98@gmail.com':{name:'장원종',rank:'사원'},
