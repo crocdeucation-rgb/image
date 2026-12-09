@@ -669,16 +669,25 @@ boot();
   document.querySelectorAll('#podium .vv').forEach(v=>countUp(v.firstChild));
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#podium i[data-w],#race i').forEach(i=>{i.style.width=i.dataset.w+'%';})));}
  // 해피콜 대상 — 쌤이다 오더(첫결제)만. 온라인 결제 + 「바로 등록」 현장 결제. 회원 등록이 돼야 여기에 뜸
- const hc=document.createElement('div');hc.className='card';hc.innerHTML='<div class="hd"><h3>해피콜 대상 <small id="hclab"></small></h3><small>쌤이다 오더(첫결제)만 · 최근 14일 · 회원 등록이 돼야 표시</small></div><div class="scroll"><table id="happy" class="sch"><thead><tr><th>결제일</th><th>회원</th><th>경로</th><th>결제</th><th>담당</th><th class="n">금액</th><th>해피콜</th></tr></thead><tbody></tbody></table></div>';
+ const hc=document.createElement('div');hc.className='card';hc.innerHTML='<div class="hd"><h3>해피콜 대상 <small id="hclab"></small></h3><small>쌤이다 오더(첫결제)만 · 최근 14일 · 회원 등록이 돼야 표시</small></div><div class="scroll"><table id="happy" class="sch"><thead><tr><th>결제일</th><th>회원</th><th>경로</th><th>결제</th><th>담당</th><th class="n">금액</th><th>진행 · 해피콜</th></tr></thead><tbody></tbody></table></div>';
  const schedCard=document.getElementById('sched').closest('.card');schedCard.parentNode.insertBefore(hc,schedCard.nextSibling);
  function happy(){const from=addD(TODAY,-14),S=ss(),A=S&&S.A,rows=(A?(A.payments||[]):[]).filter(p=>p.kind==='첫결제'&&String(p.at||'').slice(0,10)>=from).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const noId=p=>p.id==null||p.id===''||p.id==='null',nm={};if(S)S.sched.forEach(x=>{if(x.name)nm[String(x.id)]=x.name;});
   document.getElementById('hclab').textContent=rows.length+'건 · '+md(from)+'~';
   document.querySelector('#happy tbody').innerHTML=rows.length?rows.map(p=>{const d=String(p.at).slice(0,10),own=noId(p)?'':(S.own[String(p.id)]||'');return '<tr'+(d===YDAY||d===TODAY?' class="today"':'')+'><td>'+dlab(d)+(d===YDAY?' · 어제':d===TODAY?' · 오늘':'')+'</td><td>'+(function(){ var _n=p.name||p.member_name||nm[String(p.id)]||'';   /* ★ [2026-12-09] 회원 이름 우선(어드민 payments.name) — 없을 때만 회원번호 */
-      return _n?('<b>'+esc(_n)+'</b>'):('<span class="note">회원 #'+esc(p.member_id||'—')+' · 이름 미연동</span>'); })()+'</td><td>'+(noId(p)?'<span class="bd b-co">'+(p.src==='VISIT'?'리드 없이 바로 등록':'리드 없이 온라인 결제')+'</span>':'<span class="bd b-ssv">리드 #'+esc(p.id)+'</span>')+'</td><td class="note">'+(p.src==='VISIT'?'현장(카드·이체)':'온라인')+'</td><td>'+(esc(canon(p.sales)||own)||'<span class="note">—</span>')+'</td><td class="n">'+W(p.amount)+'</td><td>'+(function(){ /* ★ [2026-12-09] 해피콜 상태 — 하드코딩 '일정 미정' 제거. 어드민 이력(events)에 해피콜 단계가 있으면 표시 */
+      return _n?('<b>'+esc(_n)+'</b>'):('<span class="note">회원 #'+esc(p.member_id||'—')+' · 이름 미연동</span>'); })()+'</td><td>'+(noId(p)?'<span class="bd b-co">'+(p.src==='VISIT'?'리드 없이 바로 등록':'리드 없이 온라인 결제')+'</span>':'<span class="bd b-ssv">리드 #'+esc(p.id)+'</span>')+'</td><td class="note">'+(p.src==='VISIT'?'현장(카드·이체)':'온라인')+'</td><td>'+(esc(canon(p.sales)||own)||'<span class="note">—</span>')+'</td><td class="n">'+W(p.amount)+'</td><td>'+(function(){ /* ★ [2026-12-09] 진행·해피콜 — 어드민 학생카드 기준.
+      어드민 payments 에 stage(등록|배정대기|첫수업대기|진행중) · first_class('yyyy-MM-dd HH:mm') · wait_subj(배정대기 과목수) · calls(통화기록 수) · last_call 를 실어주면 그대로 표시.
+      아직 안 실려 있으면 이력(events)의 해피콜 단계 → 없으면 '어드민 연동 전' */
+      var out=[];
+      if(p.stage==='진행중') out.push('<span class="bd b-ssv">진행 중</span>');
+      else if(p.first_class) out.push('<span class="bd b-ssv">첫 수업 '+esc(String(p.first_class).slice(5,16).replace('-','/'))+'</span>');
+      else if(p.stage==='배정대기'||p.wait_subj) out.push('<span class="bd b-ext">쌤 배정 조율'+(p.wait_subj?' '+esc(p.wait_subj)+'과목':'')+'</span>');
+      else if(p.stage) out.push('<span class="bd b-ext">'+esc(p.stage)+'</span>');
+      if(p.calls!=null) out.push('<span class="note">통화 '+esc(p.calls)+'건'+(p.last_call?' · '+esc(String(p.last_call).slice(5,10).replace('-','/')):'')+'</span>');
+      if(out.length) return out.join(' ');
       var ev=(A&&A.events||[]).filter(function(x){ return /해피콜/.test(String(x.to||'')+String(x.memo||'')) && ((!noId(p)&&String(x.id)===String(p.id)) || (p.member_id&&String(x.member_id||'')===String(p.member_id))); })
         .sort(function(a,b){return String(b.at).localeCompare(String(a.at));});
-      return ev.length?('<span class="bd b-ssv">'+esc(ev[0].to||'해피콜')+' '+esc(String(ev[0].at||'').slice(5,10).replace('-','/'))+'</span>'):'<span class="note">기록 없음</span>'; })()+'</td></tr>';}).join(''):'<tr><td colspan="7" class="note" style="text-align:center;padding:14px">최근 14일 쌤이다 오더 없음 — 회원 등록(온라인 결제 또는 「바로 등록」)이 되면 여기에 뜸</td></tr>';}
+      return ev.length?('<span class="bd b-ssv">'+esc(ev[0].to||'해피콜')+' '+esc(String(ev[0].at||'').slice(5,10).replace('-','/'))+'</span>'):'<span class="note">어드민 연동 전</span>'; })()+'</td></tr>';}).join(''):'<tr><td colspan="7" class="note" style="text-align:center;padding:14px">최근 14일 쌤이다 오더 없음 — 회원 등록(온라인 결제 또는 「바로 등록」)이 되면 여기에 뜸</td></tr>';}
  // 기존 그리기 뒤에 덧붙임
  const baseAll=renderAll,basePeople=people;
  people=function(){basePeople();try{podium();}catch(e){console.error('podium',e);}};
