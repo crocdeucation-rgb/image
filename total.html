@@ -1639,8 +1639,9 @@ var _CHEV='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="c
 var PG=(seg==='saup')?{full:50000000, mark:40000000, top:60000000, fl:'5천만', ml:'4천만', tl:'6천만'}:{full:30000000, mark:20000000, top:40000000, fl:'3천만', ml:'2천만', tl:'4천만'};
 var PG4={full:15000000, mark:10000000, top:25000000};
 function _mlRow(x,i,tier){
-  // ★ [2026-12-09] 주4일사원은 별도 기준 1천/1천5백/2천5백 (직급에 '주4일' 포함 · 상담만)
-  var _p4=(seg!=='saup' && /주\s*4일/.test(String(x.rank||'')));
+  // ★ [2026-12-09] 상담 2벌 — 간부·정규(주임 이상) 2천/3천/4천 · 사원급(주4일·주5일사원·파트·인턴) 1천/1천5백/2천5백.
+  //   직급(인사시트)에 '주N일'·'파트'·'인턴'이 있으면 사원급. 직급 없는 사람(인사기록 밖 지사)은 간부·정규 기준.
+  var _p4=(seg!=='saup' && /주\s*\d\s*일|파트|인턴/.test(String(x.rank||'')));
   var PGx=_p4?PG4:PG;
   var w=Math.max(Math.min(x.sales/PGx.full*100,100),3);
   var _pTop=(x.sales>=PGx.top), _pOk=(x.sales>=PGx.full);
@@ -1660,9 +1661,9 @@ function _mlRow(x,i,tier){
   var _pup=(window.__profiles&&window.__profiles[x.name]&&window.__profiles[x.name].photoURL)||'';
   var _purl=_pup||(_prm?('https://raw.githubusercontent.com/crocdeucation-rgb/image/main/report/photos/'+_prm+'.jpg'):'');
   var _pimg=_purl?('<img src="'+_purl+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-  return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+(_p4?' · 주4일 기준':'')+'</span></div><div class="track"><i class="pgtick" style="left:'+(PGx.mark/PGx.full*100)+'%"></i>'+_pPill+'<div class="fill'+(w>=50?' fill-over':'')+'" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>') : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
+  return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+(_p4?' · 사원 기준':'')+'</span></div><div class="track"><i class="pgtick" style="left:'+(PGx.mark/PGx.full*100)+'%"></i>'+_pPill+'<div class="fill'+(w>=50?' fill-over':'')+'" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>') : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
 }
-var h='<div class="pgcap">점선 = '+PG.ml+' · 목표(막대 끝) = '+PG.fl+' · 🔥 슈퍼 달성 = '+PG.tl+' 이상'+(seg!=='saup'?' · 주4일사원은 1천만 / 1천5백만 / 2천5백만':'')+' — 이번 달 매출로 채워가는 중</div>'+'<details class="pgwhy"><summary>ⓘ 기준 설명</summary><div class="pgwhy-b">'+'막대는 1등 매출에 맞춰 늘어나지 않고, <b>정해진 기준값</b>을 채워가는 방식입니다. 그래서 달마다·사람마다 같은 눈금으로 비교됩니다.<br>'+'지점과 같은 3단계입니다.<br>'+'<b>점선 '+PG.ml+'</b> — 중간 단계.<br>'+'<b>목표 '+PG.fl+'</b> — 막대가 끝까지 차는 지점. 넘으면 "목표 달성"이 표시됩니다.<br>'+'<b>🔥 슈퍼 달성 '+PG.tl+' 이상</b> — 넘으면 금색 배지.<br>'+(seg==='saup'?'사업 기준(4천·5천·6천만)은 최근 6개월 실적 분포로 잡았습니다 — 절반쯤이 점선, 열 명 중 세 명쯤이 목표, 여섯 명 중 한 명쯤이 슈퍼 달성.':'상담 기준(2천·3천·4천만)은 꾸준왕 기준 · 3천만 · 상담부 리본 기준(4천만)입니다.<br><b>주4일사원</b>은 근무일이 적어 별도 기준을 씁니다 — 점선 1천만 · 목표 1천5백만 · 슈퍼 달성 2천5백만. 이름 아래 "주4일 기준"으로 표시되고, 막대도 그 목표 대비로 찹니다. 순위는 똑같이 매출순입니다.')+'</div></details>', _prev=0;
+var h='<div class="pgcap">점선 = '+PG.ml+' · 목표(막대 끝) = '+PG.fl+' · 🔥 슈퍼 달성 = '+PG.tl+' 이상'+(seg!=='saup'?' · 사원급(주4·주5일사원·파트·인턴)은 1천만 / 1천5백만 / 2천5백만':'')+' — 이번 달 매출로 채워가는 중</div>'+'<details class="pgwhy"><summary>ⓘ 기준 설명</summary><div class="pgwhy-b">'+'막대는 1등 매출에 맞춰 늘어나지 않고, <b>정해진 기준값</b>을 채워가는 방식입니다. 그래서 달마다·사람마다 같은 눈금으로 비교됩니다.<br>'+'지점과 같은 3단계입니다.<br>'+'<b>점선 '+PG.ml+'</b> — 중간 단계.<br>'+'<b>목표 '+PG.fl+'</b> — 막대가 끝까지 차는 지점. 넘으면 "목표 달성"이 표시됩니다.<br>'+'<b>🔥 슈퍼 달성 '+PG.tl+' 이상</b> — 넘으면 금색 배지.<br>'+(seg==='saup'?'사업 기준(4천·5천·6천만)은 최근 6개월 실적 분포로 잡았습니다 — 절반쯤이 점선, 열 명 중 세 명쯤이 목표, 여섯 명 중 한 명쯤이 슈퍼 달성.':'상담 기준(2천·3천·4천만)은 꾸준왕 기준 · 3천만 · 상담부 리본 기준(4천만)입니다.<br>상담 기준은 두 벌입니다.<br><b>간부·정규 (주임 이상)</b> — 점선 2천만 · 목표 3천만 · 슈퍼 달성 4천만.<br><b>사원급 (주4일사원·주5일사원·파트·인턴)</b> — 점선 1천만 · 목표 1천5백만 · 슈퍼 달성 2천5백만. 이름 아래 "사원 기준"으로 표시되고, 막대도 그 목표 대비로 찹니다.<br>구분은 인사기록의 직급을 따릅니다. 순위는 똑같이 매출순입니다.')+'</div></details>', _prev=0;
 ML_TIERS.forEach(function(T){
   var _to=Math.min(T.to,N);
   if(_to<=_prev){ _prev=_to; return; }   // 인원이 적어 빈 구간이면 헤더도 안 띄움
