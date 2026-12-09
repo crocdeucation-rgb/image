@@ -1808,6 +1808,12 @@ function drawChart(i){
       svg+='<line x1="'+tx+'" y1="'+(padT-6)+'" x2="'+tx+'" y2="'+(padT+ih)+'" stroke="#F06595" stroke-width="1.3" stroke-dasharray="5 3"/>';
       svg+='<text x="'+(tx-(_anc==='end'?6:0))+'" y="'+(padT+ih/2)+'" text-anchor="'+_anc+'" style="font-size:13px;font-weight:800;fill:#F06595">'+_te.m+'월부터 '+_te.to+'로 통합 →</text>';
     } }
+  var _tf=(typeof TREND_FROM!=='undefined')?TREND_FROM[b.name]:null;
+  if(_tf){ var _fi=-1; s.forEach(function(x,idx){ if(x.m===_tf.m) _fi=idx; });
+    if(_fi>=0){ var fx=px(_fi);
+      svg+='<line x1="'+fx+'" y1="'+(padT-6)+'" x2="'+fx+'" y2="'+(padT+ih)+'" stroke="#F06595" stroke-width="1.3" stroke-dasharray="5 3"/>';
+      svg+='<text x="'+(fx-8)+'" y="'+(padT+ih-8)+'" text-anchor="end" style="font-size:13px;font-weight:800;fill:#F06595">← '+(_tf.m-1)+'월까지 '+_tf.old+' · '+_tf.m+'월부터 '+b.name+'</text>';
+    } }
   svg+='</svg>';
   var head=0, last=null;
   for(var _j=s.length-1;_j>=0;_j--){ if(s[_j].sales!=null){last=s[_j];break;} }
@@ -1817,7 +1823,8 @@ function drawChart(i){
     if(_M && !_te){ head=_M[b.name]||0; if(!head){ for(var _o in TREND_SUCCESSOR){ if(TREND_SUCCESSOR[_o]===b.name && _M[_o]) head+=_M[_o]; } } } }
   var lcNote='';
   if(_te) lcNote=' · <span style="color:#F06595;font-weight:800">'+_te.m+'월부터 '+_te.to+'로 통합</span> <span style="color:#8A94A6;font-size:11px">('+(_te.m-1)+'월까지 단독 실적)</span>';
-   if(lc && !_te){
+  if(_tf) lcNote=' · <span style="color:#F06595;font-weight:800">'+_tf.m+'월부터 '+_tf.old+' → '+b.name+'</span> <span style="color:#8A94A6;font-size:11px">('+(_tf.m-1)+'월까지는 '+_tf.old+' 실적)</span>';
+   if(lc && !_te && !_tf){
     if(lc.off) lcNote=' · <span style="color:#F06595;font-weight:800">'+lc.y+'년 '+lc.m+'월 '+lc.label+'</span>';
     else lcNote=' · <span style="color:#F06595;font-weight:800">'+lc.m+'월 '+lc.label+'</span>';
     if(lc.pre) lcNote+=' <span style="color:#8A94A6;font-size:11px">('+lc.pre+')</span>';
@@ -1832,6 +1839,8 @@ function drawChart(i){
 var TREND_MERGE_MAGOK=false;
 // ★ [2026-12-09] 다른 지점으로 통합돼 끝난 지점 — 추이 끝에 표시. 인사기록상 소속이 통합 지점으로 바뀌어 과거 인원 산출 불가 → 인원·1인당 표시 안 함.
 var TREND_END={'마곡지점':{m:11, to:'파인더마포'}};
+// ★ [2026-12-09] 이름이 바뀌며 이어진 지점 — 추이는 한 줄로 잇되, 바뀐 달에 점선+이전 이름 표시.
+var TREND_FROM={'메이킷위드 수원':{m:11, old:'수원지점'}, '메이킷위드 부천':{m:11, old:'메이킷위드'}, '파인더마포':{m:11, old:'마포연합센터'}};
 var TREND_SUCCESSOR={'메이킷위드':'메이킷위드 부천','수원지점':'메이킷위드 수원','마포연합센터':'파인더마포'};
 function _mergeBranchTrend(dk){
   if(!dk||!dk.branchTrend||!dk.branchTrend.branches) return;
