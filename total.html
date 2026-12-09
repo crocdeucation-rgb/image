@@ -1084,7 +1084,7 @@ body.gate-hasbar .topnav{top:95px!important}
 <div class="upset-banner live-only" id="upsetBanner"></div>
 <!-- [2026-09] 지점 매출순·상담/사업 개인 TOP — 위로 이동 (매출TOP3 바로 다음) -->
 <div class="panel">
-<div class="tabs"><button class="tabbtn on" onclick="sw(0,this)">상담 지점 순위</button><button class="tabbtn" onclick="sw(3,this)">상담 개인 TOP</button><button class="tabbtn" id="tab_saup" onclick="sw(4,this)">사업 개인 TOP</button><div id="brSortTog"><button class="on" data-k="sales" onclick="brSort('sales',this)">매출순</button><button data-k="per" onclick="brSort('per',this)">1인당순</button><button data-k="visit" onclick="brSort('visit',this)">방문순</button><button data-k="set" onclick="brSort('set',this)">세팅순</button></div></div>
+<div class="tabs"><button class="tabbtn on" onclick="sw(0,this)">상담 지점 순위</button><button class="tabbtn" onclick="sw(3,this)">상담 개인 TOP</button><button class="tabbtn" id="tab_saup" onclick="sw(4,this)">사업 개인 TOP</button><div id="brSortTog"><button class="on" data-k="sales" onclick="brSort('sales',this)">매출순</button><button data-k="per" onclick="brSort('per',this)" title="매출 ÷ 총원(월평균 재직)">총원당순</button><button data-k="wper" onclick="brSort('wper',this)" title="매출 ÷ 일평균 근무인원 (2026-12부터)">일평균당순</button><button data-k="visit" onclick="brSort('visit',this)">방문순</button><button data-k="set" onclick="brSort('set',this)">세팅순</button></div></div>
 <div id="body"></div>
 <div class="note" id="note" style="display:none">지점별/개인별 매출 순위 · 매일 갱신</div>
 </div>
@@ -1527,6 +1527,10 @@ if(!window.__BHreq && typeof fsLoad==='function'){ window.__BHreq=1;
   }).catch(function(){});
 }
 var _BHI=_bhHeads(); var BH=_BHI.map;
+// ★ [2026-12-09] 일평균당순 — 근무인원 데이터 있는 달(2026-12~)만. 없는 달은 버튼 숨기고 총원당순으로.
+var WK=(window.__BH&&window.__BH.work&&window.__BH.work[_bhMonthKey()])||null;
+try{ var _wb=document.querySelector('#brSortTog [data-k="wper"]'); if(_wb) _wb.style.display=WK?'':'none'; }catch(_e){}
+if(sortKey==='wper' && !WK) sortKey='per';
 // [2026-09-09] 지점 순위변동 (일간, 매출순일 때만 — 다른 정렬은 순위 기준 달라 무의미)
 var _dk0=window.__DK||{}; var _dmArr=((_dk0.rankMove||{}).daily||{}).branch||[];
 var _dmMap={}; _dmArr.forEach(function(r){ _dmMap[r.name]=r; });
@@ -1538,6 +1542,10 @@ a.sort(function(x,y){
     if(ux!==uy) return ux?1:-1;
     if(ux) return y.sales-x.sales; }
   if(sortKey==='per') return (y.sales/BH[y.name])-(x.sales/BH[x.name]);
+  if(sortKey==='wper'){ var wx=WK[x.name]>0, wy=WK[y.name]>0;
+    if(wx!==wy) return wx?-1:1;
+    if(!wx) return y.sales-x.sales;
+    return (y.sales/WK[y.name])-(x.sales/WK[x.name]); }
   if(sortKey==='set') return y.set-x.set;
   if(sortKey==='visit') return (y.visit||0)-(x.visit||0);
   return y.sales-x.sales;
@@ -1547,17 +1555,18 @@ var h='', _unkShown=false;
 a.forEach(function(x,i){
 var head=BH[x.name]||0; var _unk=!head;
 var per=head?Math.round(x.sales/head):0;
-var _isPer=(sortKey==='per');
+var _isPer=(sortKey==='per'), _isW=(sortKey==='wper');
+var _wv0=WK?WK[x.name]:null, _wp0=(_wv0>0)?Math.round(x.sales/_wv0):0;
 // 막대: 1인당순 = 1인당/1,000만 · 그 외 = 매출/(인원×1,000만). 둘 다 '목표 대비 달성률'로 같은 값 → 점선 70% = 1인당 700만.
 var _goal=head*BR_GOAL_PER;
 var _pct=head?Math.round(x.sales/_goal*100):0;
 var _over=head && x.sales>_goal;
 // 인원 미파악 지점: 목표가 없으니 총매출/1억 고정 눈금 + 청록색 막대로 구분
 var w=x.sales?Math.max(Math.min(x.sales/(head?_goal:1e8)*100,100),2):0;
-var lbl=_isPer?(head?(per?eokman(per):'0'):'인원 -'):won(x.sales);
+var lbl=_isPer?(head?(per?eokman(per):'0'):'인원 -'):_isW?(_wv0>0?(_wp0?eokman(_wp0):'0'):'근무인원 -'):won(x.sales);
 var _goalTxt=head?('<span class="brgoal'+(_over?' ok':'')+'">목표 '+eokman(_goal)+' · '+_pct+'%</span>'):'';
-var _noRank=(_isPer&&!head);
-if(_noRank && !_unkShown){ _unkShown=true; h+='<div class="br-unk-sep">1인당 순위 제외 — 인원 미파악 지점 (매출 순)</div>'; }
+var _noRank=(_isPer&&!head)||(_isW&&!(_wv0>0));
+if(_noRank && !_unkShown){ _unkShown=true; h+='<div class="br-unk-sep">'+(_isW?'일평균당':'총원당')+' 순위 제외 — 인원 미파악 지점 (매출 순)</div>'; }
 var _hi=function(k){ return sortKey===k?' bm-hi':''; };
 var _cxs=cxTag(x.cxa,'sang');
 // [2026-09] 한 줄 나열 — 정렬 기준(sortKey) 항목만 진하게. 매출순은 막대가 매출이라 우측 강조 없음.
@@ -1569,16 +1578,16 @@ var metaLine='<span class="bml">'
   +'<span class="bm'+_hi('visit')+'">방문 <b>'+(x.visit||0)+'</b></span>'
   +'<span class="bm'+_hi('set')+'">세팅 <b>'+x.set+'</b></span>'
   +'<span class="bm">오더 <b>'+x.ord+'</b></span>'
-  +(_isPer?'<span class="bm">매출 <b>'+eokman(x.sales)+'</b></span>':'')
+  +((_isPer||_isW)?'<span class="bm">매출 <b>'+eokman(x.sales)+'</b></span>':'')
   +(head?'</span><span class="bml">'
   +'<span class="bm" title="월평균 재직 인원 (인사기록 재직일수 기준 · 중도 입퇴사는 일한 날만큼만 반영)">총원 <b>'+(head||'-')+'</b></span>'
   +'<span class="bm'+_hi('per')+'" title="매출 ÷ 총원">총원당 <b>'+(per?eokman(per):'-')+'</b></span>'
   +(_W?'</span><span class="bml">'
   +'<span class="bm" title="일평균 근무인원'+(_wv!=null?'':' — 데이터 수집 중')+'">일평균 <b>'+(_wv!=null?(Math.round(_wv*10)/10):'-')+'</b></span>'
-  +'<span class="bm" title="매출 ÷ 일평균 근무인원">일평균당 <b>'+(_wp?eokman(_wp):'-')+'</b></span>':'')
+  +'<span class="bm'+_hi('wper')+'" title="매출 ÷ 일평균 근무인원">일평균당 <b>'+(_wp?eokman(_wp):'-')+'</b></span>':'')
   :'')+'</span>'
   +(_cxs?'<span class="bm bm-cx">'+_cxs+'</span>':'');
-var inside=w>=18;var _sh=((sortKey==='sales'||sortKey==='per')?' bm-hi':'');
+var inside=w>=18;var _sh=((sortKey==='sales'||sortKey==='per'||sortKey==='wper')?' bm-hi':'');
 var lblhtml=inside?('<span'+(_sh?' class="bm-hi"':'')+'>'+lbl+'</span>'):'';
 // [2026-09] 막대가 짧을 때 매출값이 보라 영역 위에 겹쳐 안 보이던 문제 — fill 오른쪽으로 밀어낸다
 var outlbl=inside?'':('<span class="outlbl'+_sh+'" style="left:calc('+w+'% + 8px)'+'">'+lbl+'</span>');
