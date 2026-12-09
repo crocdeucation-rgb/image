@@ -1790,6 +1790,12 @@ function renderUpset(D){
     var arr=rm[seg]||[];
     // 오늘 1위인데 어제 2위 이하였던 사람 = 탈환
     var champ=null; for(var i=0;i<arr.length;i++){ if(arr[i].rank===1){ champ=arr[i]; break; } }
+    // ★ [2026-12-09] 지점 배너가 현재 순위와 어긋나던 문제(파인더마포 2위인데 '1위 탈환') — 배너는 일일 배치 순위라
+    //   화면의 실시간 매출순과 다를 수 있음 → 지점은 지금 화면 1위와 같을 때만 띄움.
+    if(champ && seg==='branch'){
+      var _br=(D.branches||[]).slice().sort(function(x,y){return (y.sales||0)-(x.sales||0);});
+      if(!_br.length || _br[0].name!==champ.name) champ=null;
+    }
     if(champ && champ.prevRank!=null && champ.prevRank>=2){
       cards.push({seg:seg, name:champ.name, from:champ.prevRank});
     }
@@ -1799,7 +1805,7 @@ function renderUpset(D){
   el.innerHTML=cards.map(function(c){
     return '<div class="upset-card upset-'+c.seg+'">'
       +'<span class="up-ic">👑</span>'
-      +'<span class="up-tx"><b>'+LB[c.seg]+' 1위 탈환!</b> '+c.name+'님이 '+c.from+'위 → <b class="up-1">1위</b> 등극</span>'
+      +'<span class="up-tx"><b>'+LB[c.seg]+' 1위 탈환!</b> '+c.name+(c.seg==='branch'?'이(가) ':'님이 ')+c.from+'위 → <b class="up-1">1위</b> 등극</span>'
       +'<span class="up-spark">✨</span></div>';
   }).join('');
 }
