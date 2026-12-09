@@ -1597,7 +1597,8 @@ var outlbl=inside?'':('<span class="outlbl'+_sh+'" style="left:calc('+w+'% + 8px
 // [2026-09-09] 지점 순위변동 ▲▼ — 매출순 정렬일 때만 (다른 정렬은 순위 기준 달라 숨김)
 var _bmv='';
 if(sortKey==='sales'){ var _br=_dmMap[x.name];
-  if(_br){ if(_br.prevRank==null) _bmv='<span class="mvnew">NEW</span>'; else if(_br.move>0) _bmv='<span class="mvup">▲'+_br.move+'</span>'; else if(_br.move<0) _bmv='<span class="mvdn">▼'+(-_br.move)+'</span>'; }
+  // ★ [2026-12-09] ▲▼ = 전일 순위 − '지금 화면 순위'. (배치가 계산한 move를 그대로 쓰면 실시간 순위와 어긋남)
+  if(_br){ var _bm=(_br.prevRank==null)?null:(_br.prevRank-(i+1)); if(_bm==null) _bmv='<span class="mvnew">NEW</span>'; else if(_bm>0) _bmv='<span class="mvup">▲'+_bm+'</span>'; else if(_bm<0) _bmv='<span class="mvdn">▼'+(-_bm)+'</span>'; }
 }
 // [2026-09-09] 지점 사진 — Firebase(branchProfiles) 우선, 없으면 이니셜 원형. (지점장이 지점카드에서 등록)
 var _bpr=(window.__branchProfiles&&window.__branchProfiles[x.name])||{};
@@ -1627,7 +1628,8 @@ function _mlRow(x,i,tier){
   var w=Math.max(Math.min(x.sales/PG.full*100,100),3);
   var ip=w>=18; var _c=cxTag(x.cxa,seg); var cx=_c?'<br>'+_c:'';
   var _r=_dmMap[x.name]; var _mv='';
-  if(_r){ if(_r.prevRank==null) _mv='<span class="mvnew">NEW</span>'; else if(_r.move>0) _mv='<span class="mvup">▲'+_r.move+'</span>'; else if(_r.move<0) _mv='<span class="mvdn">▼'+(-_r.move)+'</span>'; }
+  // ★ [2026-12-09] ▲▼ = 전일 순위 − 지금 화면 순위 (배치 move 그대로 쓰면 실시간 순위와 어긋남)
+  if(_r){ var _pm=(_r.prevRank==null)?null:(_r.prevRank-(i+1)); if(_pm==null) _mv='<span class="mvnew">NEW</span>'; else if(_pm>0) _mv='<span class="mvup">▲'+_pm+'</span>'; else if(_pm<0) _mv='<span class="mvdn">▼'+(-_pm)+'</span>'; }
   // 승격·강등·방어 — 컷선을 넘나든 경우만
   var _rk=i+1, _bd='';
   if(_r && _r.prevRank!=null){
@@ -1876,8 +1878,10 @@ function renderUpset(D){
     var champ=null; for(var i=0;i<arr.length;i++){ if(arr[i].rank===1){ champ=arr[i]; break; } }
     // ★ [2026-12-09] 지점 배너가 현재 순위와 어긋나던 문제(파인더마포 2위인데 '1위 탈환') — 배너는 일일 배치 순위라
     //   화면의 실시간 매출순과 다를 수 있음 → 지점은 지금 화면 1위와 같을 때만 띄움.
-    if(champ && seg==='branch'){
-      var _br=(D.branches||[]).slice().sort(function(x,y){return (y.sales||0)-(x.sales||0);});
+    //   ★ 개인(상담·사업)도 동일 — 지금 화면 매출 1위와 같을 때만.
+    if(champ){
+      var _src=(seg==='branch')?D.branches:(seg==='saup'?D.divpersons:D.persons);
+      var _br=(_src||[]).slice().sort(function(x,y){return (y.sales||0)-(x.sales||0);});
       if(!_br.length || _br[0].name!==champ.name) champ=null;
     }
     if(champ && champ.prevRank!=null && champ.prevRank>=2){
