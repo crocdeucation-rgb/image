@@ -69,7 +69,7 @@ body{overflow-x:hidden}
 .bar .track{flex:1;background:var(--barbg);border-radius:7px;height:26px;overflow:hidden}
 .bar .fill{height:100%;border-radius:7px;background:linear-gradient(90deg,var(--v1),var(--v2));display:flex;align-items:center;justify-content:flex-end;padding-right:9px}
 .bar .fill span{color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
-.bar .track{position:relative}.bar .outlbl{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}
+.bar .track{position:relative}.pgtick{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(112,72,232,.45);z-index:2;pointer-events:none}.pgcap{font-size:11px;color:#9aa3b0;font-weight:700;text-align:right;margin:0 0 4px}.bar .outlbl{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}
 .bar .meta{width:200px;text-align:right;font-size:11px;color:var(--soft);flex-shrink:0}
 .bar .meta.meta-br{width:250px;text-align:right;padding-left:14px}
 .meta-br .bml{display:inline-flex;gap:10px;flex-wrap:nowrap;white-space:nowrap;justify-content:flex-end;align-items:center}
@@ -1589,8 +1589,10 @@ var N=arr.length;
 var _gap=(N>ML_CUT)?(arr[ML_CUT-1].sales-arr[ML_CUT].sales):null;
 var _SHIELD='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
 var _CHEV='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+// ★ [2026-12-09] 개인 막대 = 기준값 채워가기 (1등 최댓값 기준 X). 끝 = SSS 티어, 점선 = 꾸준왕 기준(B 티어)
+var PG=(seg==='saup')?{full:90000000, mark:50000000, fl:'9천만', ml:'5천만'}:{full:40000000, mark:20000000, fl:'4천만', ml:'2천만'};
 function _mlRow(x,i,tier){
-  var w=Math.max(x.sales/mx*100,3);
+  var w=Math.max(Math.min(x.sales/PG.full*100,100),3);
   var ip=w>=18; var _c=cxTag(x.cxa,seg); var cx=_c?'<br>'+_c:'';
   var _r=_dmMap[x.name]; var _mv='';
   if(_r){ if(_r.prevRank==null) _mv='<span class="mvnew">NEW</span>'; else if(_r.move>0) _mv='<span class="mvup">▲'+_r.move+'</span>'; else if(_r.move<0) _mv='<span class="mvdn">▼'+(-_r.move)+'</span>'; }
@@ -1605,9 +1607,9 @@ function _mlRow(x,i,tier){
   var _pup=(window.__profiles&&window.__profiles[x.name]&&window.__profiles[x.name].photoURL)||'';
   var _purl=_pup||(_prm?('https://raw.githubusercontent.com/crocdeucation-rgb/image/main/report/photos/'+_prm+'.jpg'):'');
   var _pimg=_purl?('<img src="'+_purl+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-  return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+'</span></div><div class="track"><div class="fill" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>') : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
+  return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+'</span></div><div class="track"><i class="pgtick" style="left:'+(PG.mark/PG.full*100)+'%"></i><div class="fill" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>') : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
 }
-var h='', _prev=0;
+var h='<div class="pgcap">막대 끝 = '+PG.fl+' (SSS) · 점선 = '+PG.ml+' (꾸준왕 기준) — 이번 달 매출로 채워가는 중</div>', _prev=0;
 ML_TIERS.forEach(function(T){
   var _to=Math.min(T.to,N);
   if(_to<=_prev){ _prev=_to; return; }   // 인원이 적어 빈 구간이면 헤더도 안 띄움
