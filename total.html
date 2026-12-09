@@ -1635,8 +1635,8 @@ var _gap=(N>ML_CUT)?(arr[ML_CUT-1].sales-arr[ML_CUT].sales):null;
 var _SHIELD='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
 var _CHEV='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
 // ★ [2026-12-09] 개인 막대 = 기준값 채워가기 (1등 최댓값 기준 X). 끝 = SSS 티어, 점선 = 꾸준왕 기준(B 티어)
-// ★ [2026-12-09] 3단계 공통 구조 — 점선(중간) → 목표(막대 끝) → 슈퍼 달성(금색 배지). 상담 2천/3천/4천 · 사업 5천/7천/9천
-var PG=(seg==='saup')?{full:70000000, mark:50000000, top:90000000, fl:'7천만', ml:'5천만', tl:'9천만'}:{full:30000000, mark:20000000, top:40000000, fl:'3천만', ml:'2천만', tl:'4천만'};
+// ★ [2026-12-09] 3단계 공통 구조 — 점선(중간) → 목표(막대 끝) → 슈퍼 달성(금색 배지). 상담 2천/3천/4천 · 사업 4천/5천/6천(2026-06~11 분포 기준: 약 50%/28%/18%가 통과)
+var PG=(seg==='saup')?{full:50000000, mark:40000000, top:60000000, fl:'5천만', ml:'4천만', tl:'6천만'}:{full:30000000, mark:20000000, top:40000000, fl:'3천만', ml:'2천만', tl:'4천만'};
 function _mlRow(x,i,tier){
   var w=Math.max(Math.min(x.sales/PG.full*100,100),3);
   var _pTop=(x.sales>=PG.top), _pOk=(x.sales>=PG.full);
@@ -1658,7 +1658,7 @@ function _mlRow(x,i,tier){
   var _pimg=_purl?('<img src="'+_purl+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
   return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+'</span></div><div class="track"><i class="pgtick" style="left:'+(PG.mark/PG.full*100)+'%"></i>'+_pPill+'<div class="fill'+(w>=50?' fill-over':'')+'" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>') : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
 }
-var h='<div class="pgcap">점선 = '+PG.ml+' · 목표(막대 끝) = '+PG.fl+' · 🔥 슈퍼 달성 = '+PG.tl+' 이상 — 이번 달 매출로 채워가는 중</div>'+'<details class="pgwhy"><summary>ⓘ 기준 설명</summary><div class="pgwhy-b">'+'막대는 1등 매출에 맞춰 늘어나지 않고, <b>정해진 기준값</b>을 채워가는 방식입니다. 그래서 달마다·사람마다 같은 눈금으로 비교됩니다.<br>'+'지점과 같은 3단계입니다.<br>'+'<b>점선 '+PG.ml+'</b> — 중간 단계. 꾸준왕 기준 매출입니다.<br>'+'<b>목표 '+PG.fl+'</b> — 막대가 끝까지 차는 지점. 넘으면 "목표 달성"이 표시됩니다.<br>'+'<b>🔥 슈퍼 달성 '+PG.tl+' 이상</b> — '+(seg==='saup'?'사업':'상담')+' 최고 등급(SSS) 기준 매출. 넘으면 금색 배지.<br>'+'상담(2천·3천·4천만)과 사업(5천·7천·9천만)은 건당 매출 규모가 달라 기준을 따로 둡니다.'+'</div></details>', _prev=0;
+var h='<div class="pgcap">점선 = '+PG.ml+' · 목표(막대 끝) = '+PG.fl+' · 🔥 슈퍼 달성 = '+PG.tl+' 이상 — 이번 달 매출로 채워가는 중</div>'+'<details class="pgwhy"><summary>ⓘ 기준 설명</summary><div class="pgwhy-b">'+'막대는 1등 매출에 맞춰 늘어나지 않고, <b>정해진 기준값</b>을 채워가는 방식입니다. 그래서 달마다·사람마다 같은 눈금으로 비교됩니다.<br>'+'지점과 같은 3단계입니다.<br>'+'<b>점선 '+PG.ml+'</b> — 중간 단계.<br>'+'<b>목표 '+PG.fl+'</b> — 막대가 끝까지 차는 지점. 넘으면 "목표 달성"이 표시됩니다.<br>'+'<b>🔥 슈퍼 달성 '+PG.tl+' 이상</b> — 넘으면 금색 배지.<br>'+(seg==='saup'?'사업 기준(4천·5천·6천만)은 최근 6개월 실적 분포로 잡았습니다 — 절반쯤이 점선, 열 명 중 세 명쯤이 목표, 여섯 명 중 한 명쯤이 슈퍼 달성.':'상담 기준(2천·3천·4천만)은 꾸준왕 기준 · 3천만 · 상담부 리본 기준(4천만)입니다.')+'</div></details>', _prev=0;
 ML_TIERS.forEach(function(T){
   var _to=Math.min(T.to,N);
   if(_to<=_prev){ _prev=_to; return; }   // 인원이 적어 빈 구간이면 헤더도 안 띄움
