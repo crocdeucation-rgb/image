@@ -1561,10 +1561,13 @@ var metaLine='<span class="bml">'
   +'<span class="bm">오더 <b>'+x.ord+'</b></span>'
   +(_isPer?'<span class="bm">매출 <b>'+won(x.sales)+'</b></span>':'')
   +'<span class="bm">인원 <b>'+(head||'-')+'</b></span>'
-  // ★ [2026-12-09] 일평균 근무인원 — 데이터 수집 중. dashData/branch-head 의 work['YYYY-MM'][지점] 에 값이 들어오면 자동 표시
+  // ★ [2026-12-09] 일평균 근무인원 + 근무 기준 1인당 — 주3·주4 등 근무일수가 달라 재직 인원만으론 불공정 → 둘 다 표시.
+  //   dashData/branch-head 의 work['YYYY-MM'][지점](= '근무인원' 탭 일평균) 들어오면 자동 표시, 없으면 '-'
   +(function(){ var W=(window.__BH&&window.__BH.work&&window.__BH.work[_bhMonthKey()])||null; var v=W&&W[x.name];
-      return '<span class="bm" title="일평균 근무인원'+(v!=null?'':' — 데이터 수집 중')+'">일평균 근무 <b>'+(v!=null?(Math.round(v*10)/10):'-')+'</b></span>'; })()
-  +(_isPer?'':'<span class="bm'+_hi('per')+'">1인당 <b>'+(per?eokman(per):'-')+'</b></span>')
+      var wp=(v>0)?Math.round(x.sales/v):0;
+      return '<span class="bm" title="일평균 근무인원'+(v!=null?'':' — 데이터 수집 중')+'">일평균 근무 <b>'+(v!=null?(Math.round(v*10)/10):'-')+'</b></span>'
+        +'<span class="bm" title="매출 ÷ 일평균 근무인원">근무 1인당 <b>'+(wp?eokman(wp):'-')+'</b></span>'; })()
+  +(_isPer?'':'<span class="bm'+_hi('per')+'" title="매출 ÷ 재직 인원">재직 1인당 <b>'+(per?eokman(per):'-')+'</b></span>')
   +'</span>'
   +(_cxs?'<span class="bm bm-cx">'+_cxs+'</span>':'');
 var inside=w>=18;var _sh=((sortKey==='sales'||sortKey==='per')?' bm-hi':'');
