@@ -71,13 +71,14 @@ body{overflow-x:hidden}
 .bar .fill span{color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
 .bar .track{position:relative}.pgtick{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(112,72,232,.45);z-index:2;pointer-events:none}.brgoal{font-size:11px;font-weight:800;color:#7048E8;margin-right:8px;white-space:nowrap}.brgoal.ok{color:#0f9d58}.brgoal.na{color:#9aa3b0;font-weight:600}.pgcap{font-size:11px;color:#9aa3b0;font-weight:700;text-align:right;margin:0 0 4px}.bar .outlbl{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}
 .bar .meta{width:200px;text-align:right;font-size:11px;color:var(--soft);flex-shrink:0}
-.bar .meta.meta-br{width:250px;text-align:right;padding-left:14px}
-.meta-br .bml{display:inline-flex;gap:10px;flex-wrap:nowrap;white-space:nowrap;justify-content:flex-end;align-items:center}
+.bar .meta.meta-br{width:210px;text-align:right;padding-left:12px}
+.meta-br .bml{display:flex;gap:9px;flex-wrap:nowrap;white-space:nowrap;justify-content:flex-end;align-items:center;line-height:1.55}
+.bar .track .brgoal{position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:1;margin:0;font-size:10.5px;pointer-events:none}
 .meta-br .bm{font-size:11px;color:#8a8a8a}
 .meta-br .bm b{color:#5a5a5a;font-weight:700}
 .meta-br .bm-hi{color:var(--v1)} .meta-br .bm-hi b{color:var(--v1);font-weight:800}
 .meta-br .bm-cx{display:block;color:#E03131;font-size:10px;text-align:right;margin-top:1px}
-@media(max-width:820px){.bar .meta.meta-br{width:auto;text-align:left;padding-left:0}.meta-br .bml{justify-content:flex-start}}
+@media(max-width:820px){.bar .meta.meta-br{width:100%;flex-basis:100%;text-align:left;padding-left:0;display:flex;flex-wrap:wrap;column-gap:12px}.meta-br .bml{justify-content:flex-start;display:inline-flex}.bar .track .brgoal{font-size:10px;right:6px}}
 .bar .outlbl.bm-hi{color:var(--v1);font-weight:800}
 #brSortTog{display:inline-flex;gap:5px;margin-left:auto}
 .br-unk-sep{font-size:11px;color:#9aa3b0;font-weight:700;padding:10px 4px 4px;border-top:1px dashed #e3e6eb;margin-top:6px}
@@ -1555,19 +1556,20 @@ var _hi=function(k){ return sortKey===k?' bm-hi':''; };
 var _cxs=cxTag(x.cxa,'sang');
 // [2026-09] 한 줄 나열 — 정렬 기준(sortKey) 항목만 진하게. 매출순은 막대가 매출이라 우측 강조 없음.
 var _hi=function(k){ return sortKey===k?' bm-hi':''; };
+// ★ [2026-12-09] 메타 3줄로 정리(PC 깨짐 해결) — ① 방문·세팅·오더 ② 총원·총원당 ③ 일평균·일평균당. 목표%는 막대 오른쪽 끝에.
+var _W=(window.__BH&&window.__BH.work&&window.__BH.work[_bhMonthKey()])||null; var _wv=_W?_W[x.name]:null;
+var _wp=(_wv>0)?Math.round(x.sales/_wv):0;
 var metaLine='<span class="bml">'
   +'<span class="bm'+_hi('visit')+'">방문 <b>'+(x.visit||0)+'</b></span>'
   +'<span class="bm'+_hi('set')+'">세팅 <b>'+x.set+'</b></span>'
   +'<span class="bm">오더 <b>'+x.ord+'</b></span>'
-  +(_isPer?'<span class="bm">매출 <b>'+won(x.sales)+'</b></span>':'')
-  +'<span class="bm">인원 <b>'+(head||'-')+'</b></span>'
-  // ★ [2026-12-09] 일평균 근무인원 + 근무 기준 1인당 — 주3·주4 등 근무일수가 달라 재직 인원만으론 불공정 → 둘 다 표시.
-  //   dashData/branch-head 의 work['YYYY-MM'][지점](= '근무인원' 탭 일평균) 들어오면 자동 표시, 없으면 '-'
-  +(function(){ var W=(window.__BH&&window.__BH.work&&window.__BH.work[_bhMonthKey()])||null; var v=W&&W[x.name];
-      var wp=(v>0)?Math.round(x.sales/v):0;
-      return '<span class="bm" title="일평균 근무인원'+(v!=null?'':' — 데이터 수집 중')+'">일평균 근무 <b>'+(v!=null?(Math.round(v*10)/10):'-')+'</b></span>'
-        +'<span class="bm" title="매출 ÷ 일평균 근무인원">근무 1인당 <b>'+(wp?eokman(wp):'-')+'</b></span>'; })()
-  +(_isPer?'':'<span class="bm'+_hi('per')+'" title="매출 ÷ 재직 인원">재직 1인당 <b>'+(per?eokman(per):'-')+'</b></span>')
+  +(_isPer?'<span class="bm">매출 <b>'+eokman(x.sales)+'</b></span>':'')
+  +'</span><span class="bml">'
+  +'<span class="bm" title="월말 재직 인원">총원 <b>'+(head||'-')+'</b></span>'
+  +'<span class="bm'+_hi('per')+'" title="매출 ÷ 총원">총원당 <b>'+(per?eokman(per):'-')+'</b></span>'
+  +'</span><span class="bml">'
+  +'<span class="bm" title="일평균 근무인원'+(_wv!=null?'':' — 데이터 수집 중')+'">일평균 <b>'+(_wv!=null?(Math.round(_wv*10)/10):'-')+'</b></span>'
+  +'<span class="bm" title="매출 ÷ 일평균 근무인원">일평균당 <b>'+(_wp?eokman(_wp):'-')+'</b></span>'
   +'</span>'
   +(_cxs?'<span class="bm bm-cx">'+_cxs+'</span>':'');
 var inside=w>=18;var _sh=((sortKey==='sales'||sortKey==='per')?' bm-hi':'');
@@ -1582,7 +1584,7 @@ if(sortKey==='sales'){ var _br=_dmMap[x.name];
 // [2026-09-09] 지점 사진 — Firebase(branchProfiles) 우선, 없으면 이니셜 원형. (지점장이 지점카드에서 등록)
 var _bpr=(window.__branchProfiles&&window.__branchProfiles[x.name])||{};
 var _bimg=_bpr.photoURL?('<img src="'+_bpr.photoURL+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!(_isPer&&!head)?' t':'')+'">'+((_isPer&&!head)?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+'<div class="fill" style="width:'+w+'%">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+_goalTxt+metaLine+'</div></div>';});
+h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!(_isPer&&!head)?' t':'')+'">'+((_isPer&&!head)?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+_goalTxt+'<div class="fill" style="width:'+w+'%'+(w?'':';display:none')+'">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+metaLine+'</div></div>';});
 return '<div class="pgcap">막대 = 지점 목표(인원 × 1인당 1,000만) 대비 달성률 · 점선 = 1인당 700만</div>'+h;}
 function barsDv(arr){var mx=Math.max.apply(null,arr.map(function(x){return x.sales;}))||1;var h='';
 arr.forEach(function(x,i){var w=Math.max(x.sales/mx*100,3);
