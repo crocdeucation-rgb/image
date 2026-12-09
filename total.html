@@ -1081,7 +1081,7 @@ body.gate-hasbar .topnav{top:95px!important}
 <div class="upset-banner live-only" id="upsetBanner"></div>
 <!-- [2026-09] 지점 매출순·상담/사업 개인 TOP — 위로 이동 (매출TOP3 바로 다음) -->
 <div class="panel">
-<div class="tabs"><button class="tabbtn on" onclick="sw(0,this)">상담 지점 순위</button><button class="tabbtn" onclick="sw(3,this)">상담 개인 TOP</button><button class="tabbtn" id="tab_saup" onclick="sw(4,this)">사업 개인 TOP</button><div id="brSortTog"><button class="on" data-k="per" onclick="brSort('per',this)">1인당순</button><button data-k="sales" onclick="brSort('sales',this)">매출순</button><button data-k="visit" onclick="brSort('visit',this)">방문순</button><button data-k="set" onclick="brSort('set',this)">세팅순</button></div></div>
+<div class="tabs"><button class="tabbtn on" onclick="sw(0,this)">상담 지점 순위</button><button class="tabbtn" onclick="sw(3,this)">상담 개인 TOP</button><button class="tabbtn" id="tab_saup" onclick="sw(4,this)">사업 개인 TOP</button><div id="brSortTog"><button class="on" data-k="sales" onclick="brSort('sales',this)">매출순</button><button data-k="per" onclick="brSort('per',this)">1인당순</button><button data-k="visit" onclick="brSort('visit',this)">방문순</button><button data-k="set" onclick="brSort('set',this)">세팅순</button></div></div>
 <div id="body"></div>
 <div class="note" id="note" style="display:none">지점별/개인별 매출 순위 · 매일 갱신</div>
 </div>
@@ -1513,10 +1513,10 @@ function _bhHeads(){
   var fb={}; for(var k in BRANCH_HEAD){ if(!HEAD_UNKNOWN[k]) fb[k]=BRANCH_HEAD[k]; }
   return {map:fb, live:false, mk:mk};
 }
-function barsBr(arr,sortKey){ sortKey=sortKey||'per';
+function barsBr(arr,sortKey){ sortKey=sortKey||'sales';   // ★ [2026-12-09] 기본 = 매출순 (1인당은 토글)
 if(!window.__BHreq && typeof fsLoad==='function'){ window.__BHreq=1;
   fsLoad('branch-head').then(function(d){ window.__BH=d;
-    if((window.__curTab||0)===0 && window.__D){ var _b=document.getElementById('body'); if(_b){ _b.innerHTML=barsBr(window.__D.branches, window.__brSort||'per'); setTimeout(attachCardClicks,50); } }
+    if((window.__curTab||0)===0 && window.__D){ var _b=document.getElementById('body'); if(_b){ _b.innerHTML=barsBr(window.__D.branches, window.__brSort||'sales'); setTimeout(attachCardClicks,50); } }
   }).catch(function(){});
 }
 var _BHI=_bhHeads(); var BH=_BHI.map;
@@ -1633,7 +1633,7 @@ window.mlTog=function(){
 };
 window.sw=function(i,btn){var D=window.__D;if(i===4 && !_BOSS) return;window.__curTab=i;var _tg=document.getElementById('brSortTog'); if(_tg) _tg.style.display=(i===0)?'':'none';document.querySelectorAll('.tabbtn').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');
 document.getElementById('note').style.display=(i===2||i===4)?'block':'none';
-document.getElementById('body').innerHTML=i===0?barsBr(D.branches, window.__brSort||'per'):i===2?barsDv(D.divs):i===3?barsP(D.persons,'sang'):barsP(D.divpersons,'saup');setTimeout(attachCardClicks,50);}
+document.getElementById('body').innerHTML=i===0?barsBr(D.branches, window.__brSort||'sales'):i===2?barsDv(D.divs):i===3?barsP(D.persons,'sang'):barsP(D.divpersons,'saup');setTimeout(attachCardClicks,50);}
 // [2026-09] 사업 개인 TOP 탭 · 덕질 사업 토글 — 권한자만
 ;['tab_saup'].forEach(function(id){ var _e=document.getElementById(id); if(_e) _e.style.display=_BOSS?'':'none'; });
 window.__curTab=0;
@@ -1644,7 +1644,7 @@ window.brSort=function(k,btn){
   if(tg) tg.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-k')===k); });
   if((window.__curTab||0)===0 && window.__D){ document.getElementById('body').innerHTML=barsBr(window.__D.branches,k); setTimeout(attachCardClicks,50); }
 };
-document.getElementById('body').innerHTML=barsBr(D.branches, window.__brSort||'per');
+document.getElementById('body').innerHTML=barsBr(D.branches, window.__brSort||'sales');
 // [2026-09] 지점 사진(Firebase)이 초기 렌더보다 늦게 와도 반영되게 재확인
 (function(){
   var _n=0;
@@ -1653,7 +1653,7 @@ document.getElementById('body').innerHTML=barsBr(D.branches, window.__brSort||'p
     var hasPhoto=window.__branchProfiles && Object.keys(window.__branchProfiles).some(function(k){return window.__branchProfiles[k].photoURL;});
     if(hasPhoto && (window.__curTab||0)===0){
       var _bd=document.getElementById('body');
-      if(_bd){ _bd.innerHTML=barsBr(window.__D.branches, window.__brSort||'per'); setTimeout(attachCardClicks,50); }
+      if(_bd){ _bd.innerHTML=barsBr(window.__D.branches, window.__brSort||'sales'); setTimeout(attachCardClicks,50); }
       clearInterval(_iv);
     }
     if(_n>=25) clearInterval(_iv);   // 최대 5초(200ms×25)
@@ -2383,7 +2383,7 @@ function branchProfilesStart(){
         var _ct=window.__curTab||0;
         var _bd=document.getElementById('body');
         if(_bd){
-          if(_ct===0) _bd.innerHTML=barsBr(window.__D.branches, window.__brSort||'per');
+          if(_ct===0) _bd.innerHTML=barsBr(window.__D.branches, window.__brSort||'sales');
           else if(_ct===3) _bd.innerHTML=barsP(window.__D.persons,'sang');
           else if(_ct===4) _bd.innerHTML=barsP(window.__D.divpersons,'saup');
           setTimeout(function(){ if(window.attachCardClicks) window.attachCardClicks(); },50);
