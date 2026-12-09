@@ -1761,7 +1761,7 @@ function renderTrend(){
   var dk=window.__DK; if(!dk||!dk.branchTrend)return; var bt=dk.branchTrend;
   var chips=document.getElementById('d_chips'), chartEl=document.getElementById('d_chart');
   if(!bt.branches||!bt.branches.length){if(chartEl)chartEl.innerHTML='<div class="drnone">지점 데이터 없음</div>';return;}
-  var ch=''; bt.branches.forEach(function(b,i){ch+='<button class="dchip'+(i===0?' on':'')+'" onclick="selBranch('+i+',this)">'+b.name+'</button>';});
+  var ch=''; bt.branches.forEach(function(b,i){ch+='<button class="dchip'+(i===0?' on':'')+'" onclick="selBranch('+i+',this)">'+b.name+((typeof TREND_END!=='undefined'&&TREND_END[b.name])?' <span style="opacity:.6;font-weight:600">· 통합</span>':'')+'</button>';});
   chips.innerHTML=ch; drawChart(0);
 }
 window.selBranch=function(i,btn){document.querySelectorAll('.dchip').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');drawChart(i);};
@@ -1795,15 +1795,22 @@ function drawChart(i){
       svg+='<text x="'+lx+'" y="'+(padT-11)+'" text-anchor="middle" style="font-size:12px;font-weight:800;fill:#F06595">'+lc.m+'월 '+lc.label+'</text>';
     }
   }
+  var _te=(typeof TREND_END!=='undefined')?TREND_END[b.name]:null;
+  if(_te){ var _ti=-1; s.forEach(function(x,idx){ if(x.m===_te.m) _ti=idx; });
+    if(_ti>=0){ var tx=px(_ti), _anc=(_ti>=n-2)?'end':'middle';
+      svg+='<line x1="'+tx+'" y1="'+(padT-6)+'" x2="'+tx+'" y2="'+(padT+ih)+'" stroke="#F06595" stroke-width="1.3" stroke-dasharray="5 3"/>';
+      svg+='<text x="'+(tx-(_anc==='end'?6:0))+'" y="'+(padT+ih/2)+'" text-anchor="'+_anc+'" style="font-size:13px;font-weight:800;fill:#F06595">'+_te.m+'월부터 '+_te.to+'로 통합 →</text>';
+    } }
   svg+='</svg>';
   var head=0, last=null;
   for(var _j=s.length-1;_j>=0;_j--){ if(s[_j].sales!=null){last=s[_j];break;} }
   // ★ [2026-12-09] 인원 = 인사기록 월평균 재직(branch-head). 하드코딩 제거 — 인사기록에 없는 지점(수호·더온·오름)은 인원·1인당 표시 안 함.
   if(last){ var _B=window.__BH||{}, _mk=new Date().getFullYear()+'-'+('0'+last.m).slice(-2);
     var _M=(_B.avg&&_B.avg[_mk])||(_B.months&&_B.months[_mk])||null;
-    if(_M){ head=_M[b.name]||0; if(!head){ for(var _o in TREND_SUCCESSOR){ if(TREND_SUCCESSOR[_o]===b.name && _M[_o]) head+=_M[_o]; } } } }
+    if(_M && !_te){ head=_M[b.name]||0; if(!head){ for(var _o in TREND_SUCCESSOR){ if(TREND_SUCCESSOR[_o]===b.name && _M[_o]) head+=_M[_o]; } } } }
   var lcNote='';
-  if(lc){
+  if(_te) lcNote=' · <span style="color:#F06595;font-weight:800">'+_te.m+'월부터 '+_te.to+'로 통합</span> <span style="color:#8A94A6;font-size:11px">('+(_te.m-1)+'월까지 단독 실적)</span>';
+   if(lc && !_te){
     if(lc.off) lcNote=' · <span style="color:#F06595;font-weight:800">'+lc.y+'년 '+lc.m+'월 '+lc.label+'</span>';
     else lcNote=' · <span style="color:#F06595;font-weight:800">'+lc.m+'월 '+lc.label+'</span>';
     if(lc.pre) lcNote+=' <span style="color:#8A94A6;font-size:11px">('+lc.pre+')</span>';
@@ -1816,6 +1823,8 @@ function drawChart(i){
 //   메이킷위드→메이킷위드 부천 / 수원지점→메이킷위드 수원 / 마포연합센터→파인더마포 (모두 2026.11 개명, 같은 지점)
 //   마곡지점은 2026.11 흡수(개명 아님) — 합칠지 결정 전이라 아래 플래그로 분리. true면 마곡 과거분을 파인더마포에 합산.
 var TREND_MERGE_MAGOK=false;
+// ★ [2026-12-09] 다른 지점으로 통합돼 끝난 지점 — 추이 끝에 표시. 인사기록상 소속이 통합 지점으로 바뀌어 과거 인원 산출 불가 → 인원·1인당 표시 안 함.
+var TREND_END={'마곡지점':{m:11, to:'파인더마포'}};
 var TREND_SUCCESSOR={'메이킷위드':'메이킷위드 부천','수원지점':'메이킷위드 수원','마포연합센터':'파인더마포'};
 function _mergeBranchTrend(dk){
   if(!dk||!dk.branchTrend||!dk.branchTrend.branches) return;
