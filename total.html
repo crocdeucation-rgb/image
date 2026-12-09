@@ -73,6 +73,7 @@ body{overflow-x:hidden}
 .bar .meta{width:200px;text-align:right;font-size:11px;color:var(--soft);flex-shrink:0}
 .bar .meta.meta-br{width:210px;text-align:right;padding-left:12px}
 .meta-br .bml{display:flex;gap:9px;flex-wrap:nowrap;white-space:nowrap;justify-content:flex-end;align-items:center;line-height:1.55}
+.bar .track .brgoal.ok{color:#fff;z-index:3}.bar .fill.fill-over{justify-content:flex-start;padding-left:12px}
 .bar .track .brgoal{position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:1;margin:0;font-size:10.5px;pointer-events:none}
 .meta-br .bm{font-size:11px;color:#8a8a8a}
 .meta-br .bm b{color:#5a5a5a;font-weight:700}
@@ -1570,9 +1571,9 @@ var metaLine='<span class="bml">'
   +(head?'</span><span class="bml">'
   +'<span class="bm" title="월말 재직 인원">총원 <b>'+(head||'-')+'</b></span>'
   +'<span class="bm'+_hi('per')+'" title="매출 ÷ 총원">총원당 <b>'+(per?eokman(per):'-')+'</b></span>'
-  +'</span><span class="bml">'
+  +(_W?'</span><span class="bml">'
   +'<span class="bm" title="일평균 근무인원'+(_wv!=null?'':' — 데이터 수집 중')+'">일평균 <b>'+(_wv!=null?(Math.round(_wv*10)/10):'-')+'</b></span>'
-  +'<span class="bm" title="매출 ÷ 일평균 근무인원">일평균당 <b>'+(_wp?eokman(_wp):'-')+'</b></span>'
+  +'<span class="bm" title="매출 ÷ 일평균 근무인원">일평균당 <b>'+(_wp?eokman(_wp):'-')+'</b></span>':'')
   :'')+'</span>'
   +(_cxs?'<span class="bm bm-cx">'+_cxs+'</span>':'');
 var inside=w>=18;var _sh=((sortKey==='sales'||sortKey==='per')?' bm-hi':'');
@@ -1587,7 +1588,7 @@ if(sortKey==='sales'){ var _br=_dmMap[x.name];
 // [2026-09-09] 지점 사진 — Firebase(branchProfiles) 우선, 없으면 이니셜 원형. (지점장이 지점카드에서 등록)
 var _bpr=(window.__branchProfiles&&window.__branchProfiles[x.name])||{};
 var _bimg=_bpr.photoURL?('<img src="'+_bpr.photoURL+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!_noRank?' t':'')+'">'+(_noRank?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+_goalTxt+'<div class="fill'+(head?'':' fill-nh')+'" style="width:'+w+'%'+(w?'':';display:none')+'">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+metaLine+'</div></div>';});
+h+='<div class="bar br-clickable" onclick="openBranchCard(\''+x.name.replace(/'/g,"")+'\')"><div class="rk'+(i<3&&!_noRank?' t':'')+'">'+(_noRank?'–':(i+1))+'</div>'+_bimg+'<div class="nm">'+x.name+(typeof branchBadges==='function'?branchBadges(x.name):'')+_bmv+'</div><div class="track">'+(head?'<i class="pgtick" style="left:'+(BR_MID_PER/BR_GOAL_PER*100)+'%"></i>':'')+_goalTxt+'<div class="fill'+(head?'':' fill-nh')+(_over?' fill-over':'')+'" style="width:'+w+'%'+(w?'':';display:none')+'">'+lblhtml+'</div>'+outlbl+'</div><div class="meta meta-br">'+metaLine+'</div></div>';});
 return '<div class="pgcap">막대 = 지점 목표(인원 × 1인당 1,200만) 대비 달성률 · 점선 = 1인당 900만 · <span style="color:#2BA89A">청록 = 인원 미파악 지점(총매출/1억 기준)</span></div>'+h;}
 function barsDv(arr){var mx=Math.max.apply(null,arr.map(function(x){return x.sales;}))||1;var h='';
 arr.forEach(function(x,i){var w=Math.max(x.sales/mx*100,3);
