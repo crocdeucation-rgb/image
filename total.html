@@ -1536,7 +1536,7 @@ if(!window.__BHreq && typeof fsLoad==='function'){ window.__BHreq=1;
 var _BHI=_bhHeads(); var BH=_BHI.map;
 // ★ [2026-12-09] 통합돼 없어진 지점(마곡 등)은 인사기록에 통합 후 소속만 남아 통합 전 인원이 안 잡힘(10월 마곡 0.6명 → 828% 오표시).
 //   → 인원·목표 계산에서 제외(청록 막대). 통합 전 명단을 branch_head.gs BH_MOVES에 넣으면 이 줄은 빼도 됨.
-if(typeof TREND_END!=='undefined'){ var _bh2={}, _e2=_BHI.end?{}:null; for(var _k in BH){ if(!TREND_END[_k]) _bh2[_k]=BH[_k]; }
+if(typeof TREND_END!=='undefined' && !(window.__BH&&window.__BH.ledgerBasis)){ var _bh2={}, _e2=_BHI.end?{}:null; for(var _k in BH){ if(!TREND_END[_k]) _bh2[_k]=BH[_k]; }
   if(_e2){ for(var _k2 in _BHI.end){ if(!TREND_END[_k2]) _e2[_k2]=_BHI.end[_k2]; } _BHI.end=_e2; } BH=_bh2; }
 // ★ [2026-12-09] 일평균당순 — 근무인원 데이터 있는 달(2026-12~)만. 없는 달은 버튼 숨기고 총원당순으로.
 var WK=(window.__BH&&window.__BH.work&&window.__BH.work[_bhMonthKey()])||null;
@@ -1824,7 +1824,7 @@ function drawChart(i){
   // ★ [2026-12-09] 인원 = 인사기록 월평균 재직(branch-head). 하드코딩 제거 — 인사기록에 없는 지점(수호·더온·오름)은 인원·1인당 표시 안 함.
   if(last){ var _B=window.__BH||{}, _mk=new Date().getFullYear()+'-'+('0'+last.m).slice(-2);
     var _M=(_B.avg&&_B.avg[_mk])||(_B.months&&_B.months[_mk])||null;
-    if(_M && !_te){ head=_M[b.name]||0; if(!head){ for(var _o in TREND_SUCCESSOR){ if(TREND_SUCCESSOR[_o]===b.name && _M[_o]) head+=_M[_o]; } } } }
+    if(_M && (!_te || _B.ledgerBasis)){ head=_M[b.name]||0; if(!head){ for(var _o in TREND_SUCCESSOR){ if(TREND_SUCCESSOR[_o]===b.name && _M[_o]) head+=_M[_o]; } } } }
   var lcNote='';
   if(_te) lcNote=' · <span style="color:#F06595;font-weight:800">'+_te.m+'월부터 '+_te.to+'로 통합</span> <span style="color:#8A94A6;font-size:11px">('+(_te.m-1)+'월까지 단독 실적)</span>';
   if(_tf) lcNote=' · <span style="color:#F06595;font-weight:800">'+_tf.m+'월부터 '+_tf.old+' → '+b.name+'</span> <span style="color:#8A94A6;font-size:11px">('+(_tf.m-1)+'월까지는 '+_tf.old+' 실적)</span>';
