@@ -75,7 +75,8 @@ body{overflow-x:hidden}
 .meta-br .bml{display:flex;gap:9px;flex-wrap:nowrap;white-space:nowrap;justify-content:flex-end;align-items:center;line-height:1.55}
 .pgwhy{font-size:11.5px;color:#5b6472;margin:0 0 8px;text-align:right}.pgwhy summary{cursor:pointer;color:#7048E8;font-weight:800;list-style:none;display:inline-block}.pgwhy summary::-webkit-details-marker{display:none}.pgwhy .pgwhy-b{text-align:left;background:#F6F4FF;border-radius:10px;padding:10px 14px;margin-top:6px;line-height:1.7}.pgwhy b{color:var(--ink)}
 /* [2026-12-09] 목표% = 흰 알약 배경(막대 위든 빈 칸 위든 항상 읽힘). 막대가 절반 넘게 차면 매출 숫자는 왼쪽으로 → 서로 안 겹침 */
-.bar .track .brgoal{background:rgba(255,255,255,.94);padding:1px 7px;border-radius:9px;z-index:3;line-height:1.5}.jd{display:inline-block;font-size:10px;font-weight:800;padding:0 6px;border-radius:8px;line-height:1.6;white-space:nowrap}.jd-top{background:linear-gradient(90deg,#FFD43B,#FFA94D);color:#5C3B00}.jd-ok{background:#E6F7EE;color:#0f9d58}.jd-mid{background:#EEF1FF;color:#7048E8}.jd-low{background:#FFF1E6;color:#D9480F}.jd-na{background:#F1F3F5;color:#8a8a8a;font-weight:700}
+.bar .track .brgoal{background:rgba(255,255,255,.94);padding:1px 7px;border-radius:9px;z-index:3;line-height:1.5}.sptog{display:flex;gap:5px;justify-content:flex-end;margin:0 0 6px}.sptog button{background:var(--barbg);border:none;color:#888;font-family:inherit;font-weight:700;font-size:12px;padding:6px 12px;border-radius:14px;cursor:pointer}.sptog button.on{background:var(--v1);color:#fff}
+.jd{display:inline-block;font-size:10px;font-weight:800;padding:0 6px;border-radius:8px;line-height:1.6;white-space:nowrap}.jd-top{background:linear-gradient(90deg,#FFD43B,#FFA94D);color:#5C3B00}.jd-ok{background:#E6F7EE;color:#0f9d58}.jd-mid{background:#EEF1FF;color:#7048E8}.jd-low{background:#FFF1E6;color:#D9480F}.jd-na{background:#F1F3F5;color:#8a8a8a;font-weight:700}
 .bar .track .brgoal.ok{color:#0f9d58}.bar .track .brgoal.top{background:linear-gradient(90deg,#FFD43B,#FFA94D);color:#5C3B00;box-shadow:0 1px 4px rgba(255,170,0,.45)}.bar .fill.fill-over{justify-content:flex-start;padding-left:12px}
 .bar .track .brgoal{position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:1;margin:0;font-size:10.5px;pointer-events:none}
 .meta-br .bm{font-size:11px;color:#8a8a8a}
@@ -1622,6 +1623,11 @@ function barsDv(arr){var mx=Math.max.apply(null,arr.map(function(x){return x.sal
 arr.forEach(function(x,i){var w=Math.max(x.sales/mx*100,3);
 var ins=w>=18;h+='<div class="bar"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div><div class="nm">'+x.name+'</div><div class="track"><div class="fill" style="width:'+w+'%">'+(ins?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ins?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b> · 1인당 <b>'+won(x.per)+'</b></div></div>';});return h;}
 function barsP(arr,seg){
+// ★ [2026-12-09] 사업 개인 — 매출순 / 장당순 토글. 장당순은 10장 이상만 순위, 미만은 아래로(매출순).
+var _jdMode=(seg==='saup' && window.__spSort==='jd');
+var _live=!(window.__D && window.__D.isLive===false);   // 이번 달(진행 중)
+if(_jdMode){ arr=arr.slice().sort(function(a,b){ var ea=(a.set>=10), eb=(b.set>=10);
+  if(ea!==eb) return ea?-1:1; if(!ea) return b.sales-a.sales; return (b.sales/b.set)-(a.sales/a.set); }); }
 var mx=Math.max.apply(null,arr.map(function(x){return x.sales;}))||1;
 var _dk0=window.__DK||{}; var _dmArr=((_dk0.rankMove||{}).daily||{})[seg]||[];
 var _dmMap={}; _dmArr.forEach(function(r){ _dmMap[r.name]=r; });
@@ -1642,6 +1648,7 @@ var PG4={full:15000000, mark:10000000, top:25000000};
 // ★ [2026-12-09] 사업 장당(매출÷세팅 장수) 3단계 — 10장 이상 받은 사람만 판정. 200만 / 220만 / 240만 (2026-06~11 기준 약 37% / 25% / 17% 통과, 평균 약 185만)
 var JD={min:10, mark:2000000, goal:2200000, top:2400000, avg:1800000};
 function _jdTag(x){
+  if(!(x.set>=JD.min) && _live) return '';   // 이번 달은 진행 중이라 '10장 미만' 표시 안 함
   if(!(x.set>=JD.min)) return ' <span class="jd jd-na" title="장당 판정은 '+JD.min+'장 이상부터">'+JD.min+'장 미만</span>';
   var v=x.sales/x.set;
   if(v>=JD.top)  return ' <span class="jd jd-top" title="장당 240만 이상">🔥 장당 슈퍼</span>';
@@ -1661,9 +1668,13 @@ function _mlRow(x,i,tier){
   var PGx=_p4?PG4:(_sCap?PGC:PG);
   var w=Math.max(Math.min(x.sales/PGx.full*100,100),3);
   var _pTop=(x.sales>=PGx.top), _pOk=(x.sales>=PGx.full);
+  var _jE=(x.set>=JD.min), _jV=(x.set>0?x.sales/x.set:0), _tickPct=(PGx.mark/PGx.full*100);
+  var _lbl=won(x.sales);
+  if(_jdMode){ w=_jE?Math.max(Math.min(_jV/JD.goal*100,100),3):3; _pTop=_jE&&_jV>=JD.top; _pOk=_jE&&_jV>=JD.goal; _tickPct=JD.mark/JD.goal*100;
+    _lbl=_jE?('장당 '+eokman(Math.round(_jV))):((x.set||0)+'장'); }
   // ★ [2026-12-09] 직급 없는 사람(인사기록 밖 지사: 수호·더온·오름) = 근무형태 미파악 → 목표·점선·배지 없이 청록 막대(3천만 눈금)만.
   var _noG=(seg!=='saup' && !String(x.rank||'').trim()) || _sInd;
-  var _pPill=_noG?'':(_pTop?'<span class="brgoal top">🔥 슈퍼 달성</span>':(_pOk?'<span class="brgoal ok">목표 달성</span>':''));
+  var _pPill=_noG?'':(_pTop?'<span class="brgoal top">🔥 '+(_jdMode?'장당 슈퍼':'슈퍼 달성')+'</span>':(_pOk?'<span class="brgoal ok">'+(_jdMode?'장당 달성':'목표 달성')+'</span>':''));
   var ip=w>=18; var _c=cxTag(x.cxa,seg); var cx=_c?'<br>'+_c:'';
   var _r=_dmMap[x.name]; var _mv='';
   // ★ [2026-12-09] ▲▼ = 전일 순위 − 지금 화면 순위 (배치 move 그대로 쓰면 실시간 순위와 어긋남)
@@ -1679,10 +1690,11 @@ function _mlRow(x,i,tier){
   var _pup=(window.__profiles&&window.__profiles[x.name]&&window.__profiles[x.name].photoURL)||'';
   var _purl=_pup||(_prm?('https://raw.githubusercontent.com/crocdeucation-rgb/image/main/report/photos/'+_prm+'.jpg'):'');
   var _pimg=_purl?('<img src="'+_purl+'" class="bar-av" alt="" onerror="this.outerHTML=\'<div class=&quot;bar-av bar-av-ini&quot;>'+x.name.charAt(0)+'</div>\'">'):('<div class="bar-av bar-av-ini">'+x.name.charAt(0)+'</div>');
-  return '<div class="bar in-'+tier+'"><div class="rk'+(i<3?' t':'')+'">'+(i+1)+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+_mv+_bd+'<span class="s">'+x.team+(_p4?' · 사원 기준':(_noG?' · 기준 미적용':(seg==='saup'?(_sCap?' · 수도권 기준':' · 기본 기준'):'')))+'</span></div><div class="track">'+(_noG?'':'<i class="pgtick" style="left:'+(PGx.mark/PGx.full*100)+'%"></i>')+_pPill+'<div class="fill'+(w>=50?' fill-over':'')+(_noG?' fill-nh':'')+'" style="width:'+w+'%">'+(ip?'<span>'+won(x.sales)+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+won(x.sales)+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ('세팅 <b>'+(x.set||0)+'</b>장 · 오더 <b>'+(x.ord||0)+'</b> · 장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>'+_jdTag(x)) : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
+  return '<div class="bar in-'+tier+'"><div class="rk'+((i<3&&!(_jdMode&&!_jE))?' t':'')+'">'+((_jdMode&&!_jE)?'–':(i+1))+'</div>'+_pimg+'<div class="nm">'+x.name+tags(x.name,i===0)+(_jdMode?'':_mv+_bd)+'<span class="s">'+x.team+(_p4?' · 사원 기준':(_noG?' · 기준 미적용':(seg==='saup'?(_jdMode?'':(_sCap?' · 수도권 기준':' · 기본 기준')):'')))+'</span></div><div class="track">'+(_noG?'':'<i class="pgtick" style="left:'+_tickPct+'%"></i>')+_pPill+'<div class="fill'+(w>=50?' fill-over':'')+(_noG?' fill-nh':'')+'" style="width:'+w+'%">'+(ip?'<span>'+_lbl+'</span>':'')+'</div>'+(ip?'':'<span class="outlbl" style="left:calc('+w+'% + 8px)">'+_lbl+'</span>')+'</div><div class="meta">'+(seg==='saup' ? ((_jdMode?'매출 <b>'+eokman(x.sales)+'</b> · ':'')+'세팅 <b>'+(x.set||0)+'</b>장 · 오더 <b>'+(x.ord||0)+'</b> · 장당 <b>'+(x.set>0?eokman(Math.round(x.sales/x.set)):'-')+'</b>'+(_jdMode?'':_jdTag(x))) : ('방문 <b>'+(x.visit||0)+'</b> · 세팅 <b>'+x.set+'</b> · 오더 <b>'+x.ord+'</b>'))+cx+'</div></div>';
 }
-var h='<div class="pgcap" style="line-height:1.7">'+(seg==='saup'
-  ? '<b>수도권 사업부</b> · 점선 5천만 · 목표(막대 끝) 6천만 · 🔥 슈퍼 달성 7천만 이상<br><b>기본 (지방 사업부·그 외 팀)</b> · 점선 4천만 · 목표(막대 끝) 5천만 · 🔥 슈퍼 달성 6천만 이상<br><b>장당</b> = 매출 ÷ 세팅 장수 (10장 이상만 판정) · 200만↑ · 달성 220만↑ · 🔥 슈퍼 240만↑ · <span style="color:#D9480F">평균(180만) 미만 표시</span><br>오른쪽: 세팅 장수 · 오더 · 장당 — 이름 아래에 적용 기준 표시'
+var _spTog=(seg==='saup')?('<div class="sptog"><button class="'+(_jdMode?'':'on')+'" onclick="spSort(\'sales\')">매출순</button><button class="'+(_jdMode?'on':'')+'" onclick="spSort(\'jd\')">장당순</button></div>'):'';
+var h=_spTog+'<div class="pgcap" style="line-height:1.7">'+(seg==='saup'
+  ? (_jdMode?'<b>장당순</b> · 장당 = 매출 ÷ 세팅 장수 · 10장 이상 받은 사람만 순위 · 점선 200만 · 목표(막대 끝) 220만 · 🔥 장당 슈퍼 240만 이상<br>10장 미만은 아래에 순위 없이(–) 매출순으로 표시<br>':'')+'<b>수도권 사업부</b> · 점선 5천만 · 목표(막대 끝) 6천만 · 🔥 슈퍼 달성 7천만 이상<br><b>기본 (지방 사업부·그 외 팀)</b> · 점선 4천만 · 목표(막대 끝) 5천만 · 🔥 슈퍼 달성 6천만 이상<br><b>장당</b> = 매출 ÷ 세팅 장수 (10장 이상만 판정) · 200만↑ · 달성 220만↑ · 🔥 슈퍼 240만↑ · <span style="color:#D9480F">평균(180만) 미만 표시</span><br>오른쪽: 세팅 장수 · 오더 · 장당 — 이름 아래에 적용 기준 표시'
   : '<b>간부·정규 (주임 이상)</b> · 점선 2천만 · 목표(막대 끝) 3천만 · 🔥 슈퍼 달성 4천만 이상<br><b>사원급 (주4·주5일사원·파트·인턴)</b> · 점선 1천만 · 목표(막대 끝) 1천5백만 · 🔥 슈퍼 달성 2천5백만 이상<br><span style="color:#2BA89A">청록 = 근무형태 미파악(기준 미적용)</span> · 이름 아래에 적용 기준 표시')
   +'</div>'+'<details class="pgwhy"><summary>ⓘ 기준 설명</summary><div class="pgwhy-b">'+'막대는 1등 매출에 맞춰 늘어나지 않고, <b>정해진 기준값</b>을 채워가는 방식입니다. 그래서 달마다·사람마다 같은 눈금으로 비교됩니다.<br>'+'지점과 같은 3단계입니다.<br>'+'<b>점선 '+PG.ml+'</b> — 중간 단계.<br>'+'<b>목표 '+PG.fl+'</b> — 막대가 끝까지 차는 지점. 넘으면 "목표 달성"이 표시됩니다.<br>'+'<b>🔥 슈퍼 달성 '+PG.tl+' 이상</b> — 넘으면 금색 배지.<br>'+(seg==='saup'?'사업 기준은 권역별 두 벌입니다.<br><b>수도권 사업부 (수도권1~4팀)</b> — 점선 5천만 · 목표 6천만 · 슈퍼 달성 7천만.<br><b>기본 (지방 사업부·그 외 팀)</b> — 점선 4천만 · 목표 5천만 · 슈퍼 달성 6천만. 충청전라·경상·PM팀·수호·더온 등 수도권 팀이 아닌 전원에게 적용됩니다.<br>수도권이 방문 세팅 장수와 장당 매출이 높아 1천만씩 높게 잡았습니다. 최근 6개월 실적으로 보면 두 권역 모두 절반쯤이 점선, 네 명 중 한 명쯤이 목표, 여섯 명 중 한 명쯤이 슈퍼 달성입니다. 이름 아래에 적용 기준이 표시됩니다.<br><b>오른쪽 숫자 읽는 법</b> — 세팅 = 그 달 방문 세팅된 장수, 오더 = 계약된 건수, 장당 = 매출 ÷ 세팅 장수. 세팅을 많이 받으면 매출이 커지기 쉬워서, 매출(막대)과 장당(배지)을 함께 봐야 합니다. 예: 매출 목표를 달성했어도 장당이 평균 미만이면 \"장수로 만든 매출\"이고, 매출은 낮아도 장당이 높으면 \"받은 장을 잘 살린\" 경우입니다.<br><b>장당 매출</b> — 매출 ÷ 세팅 장수. 장수를 많이 받아 매출이 큰 것과 한 장 한 장을 잘 살린 것을 구분하려고 따로 봅니다. 10장 이상 받은 사람만 판정하고, 200만 이상 / 220만 이상(장당 달성) / 240만 이상(장당 슈퍼)으로 표시합니다. 사업부 평균(약 180만)에 못 미치면 "장당 평균↓"로 표시됩니다. 매출 목표 달성 여부와는 별개입니다.':'상담 기준(2천·3천·4천만)은 꾸준왕 기준 · 3천만 · 상담부 리본 기준(4천만)입니다.<br>상담 기준은 두 벌입니다.<br><b>간부·정규 (주임 이상)</b> — 점선 2천만 · 목표 3천만 · 슈퍼 달성 4천만.<br><b>사원급 (주4일사원·주5일사원·파트·인턴)</b> — 점선 1천만 · 목표 1천5백만 · 슈퍼 달성 2천5백만. 이름 아래 "사원 기준"으로 표시되고, 막대도 그 목표 대비로 찹니다.<br>구분은 인사기록의 직급을 따릅니다. 순위는 똑같이 매출순입니다.<br><b>청록 막대</b> — 인사기록에 없는 독립 지사 소속(근무형태 미파악). 어느 기준을 줄지 알 수 없어 목표·점선 없이 매출만 표시합니다.')+'</div></details>', _prev=0;
 ML_TIERS.forEach(function(T){
@@ -1715,6 +1727,7 @@ document.getElementById('body').innerHTML=i===0?barsBr(D.branches, window.__brSo
 ;['tab_saup'].forEach(function(id){ var _e=document.getElementById(id); if(_e) _e.style.display=_BOSS?'':'none'; });
 window.__curTab=0;
 // [2026-09] 지점 정렬 토글 (매출/세팅/1인당)
+window.spSort=function(k){ window.__spSort=k; if((window.__curTab||0)===4 && window.__D){ document.getElementById('body').innerHTML=barsP(window.__D.divpersons,'saup'); setTimeout(attachCardClicks,50); } };
 window.brSort=function(k,btn){
   window.__brSort=k;
   var tg=document.getElementById('brSortTog');
