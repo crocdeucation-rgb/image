@@ -381,7 +381,16 @@ function brNameAt(name, y, mo){
   }
   return name;
 }
+// ★ [2026-12-14] 상담부 달별 개인 소속 — execData/hr-grp-sangdam (데일리 실적 GAS saveBranchHead 가 매일 저장)
+//   인사시트는 '지금 부서'만 남아서, 부서를 옮긴 사람이 과거 달 명단에도 지금 지점으로 찍히던 문제.
+//   이 값 = 그 달 실적 기록(월별 박제·원장 팀구분)으로 본 당시 소속. 없으면 아래 기존 규칙(MOVES·인사시트).
+var HR_GRP = null;
+function _grpKey(y, mo){ if (mo < 1){ y -= 1; mo += 12; } return y + '-' + ('0' + mo).slice(-2); }
 function grpAt(dept, e, mo){
+  if (dept === '상담부' && HR_GRP){
+    var gy = mo < 1 ? HR_YEAR - 1 : HR_YEAR, gm = mo < 1 ? mo + 12 : mo, W = HR_GRP[_grpKey(gy, gm)];
+    if (W && W[e.name]) return brNameAt(W[e.name], gy, gm);
+  }
   var d = MOVES[dept], mv = d && d[e.name];
   var g = e.grp;
   if (mv) {
@@ -516,6 +525,8 @@ function buildDept(dept,emps,salesFn){
   var months=monthsUpToNow();
   var grps=[]; emps.forEach(function(e){if(grps.indexOf(e.grp)<0)grps.push(e.grp);});
   moveTargets(dept).forEach(function(g){ if(grps.indexOf(g)<0) grps.push(g); });   // 전입 지점이 아직 없으면 추가
+  if (dept === '상담부' && HR_GRP) Object.keys(HR_GRP).forEach(function(k){ if (k.indexOf(Y + '-') !== 0) return;   // 그 해 달별 소속에 나오는 지점도 추가
+    var W = HR_GRP[k], mo = +k.slice(5); for (var nm in W){ var g = brNameAt(W[nm], Y, mo); if (grps.indexOf(g) < 0) grps.push(g); } });
   grps.sort();
   var trend={}, totalT=[];
   grps.forEach(function(g){trend[g]=[];});
@@ -701,7 +712,9 @@ async function loadHR(){
     // ★ [2026-11-03] 원장 키 자동 생성 — 시작연도 직전 ~ 올해. 없는 연도는 빈 배열로 떨어짐.
     var ledYears=[]; for(var _y=nowY(); _y>=HR_START_YEAR-1; _y--) ledYears.push(_y);
     var ledP=ledYears.map(function(y){ return _fsGet('dashData','ledger-'+y).then(function(o){return o;}).catch(function(){return {rows:[]};}); });
+    var grpP=_fsGet('execData','hr-grp-sangdam').then(function(o){ return o && o.who ? o.who : null; }).catch(function(){ return null; });
     var execRes=await Promise.all(execP);
+    HR_GRP=await grpP;
     var ledRes=await Promise.all(ledP);
     // 원장은 저장 시 11필드 배열(cols=[date,sang,student,sales,saup,gubun,team,grade,cancelAmt,state,nopo]).
     //   buildSalesRecs는 CSV 헤더행 자동탐지 + row[0]날짜·row[1]상담·row[3]매출·row[5]사업 를 씀.
