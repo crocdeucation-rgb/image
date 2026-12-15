@@ -305,7 +305,9 @@ const inPer=(d,per)=>per==='all'?true:String(d||'').slice(0,7)===(per==='month'?
 const DOW=['일','월','화','수','목','금','토'],md=d=>d?(+d.slice(5,7))+'/'+(+d.slice(8,10)):'',dlab=d=>md(d)+'('+DOW[new Date(d+'T00:00:00').getDay()]+')';
 const PI={month:0,last:1,all:2},PLAB={month:'이번 달',last:'지난달',all:'전체 누적'};
 // ── 기준 (웹마케팅 대시보드 dashboard.html 레퍼런스) ──
-const OFF_ROSTER_FROM={'노영호':'2026-11','김태석':'2026-11','김원득':'2026-11','김우진':'2026-12','김슬기':'2026-12'},HIDE_ROSTER_FROM={'장윤호':'2026-12'};
+const OFF_ROSTER_FROM={'노영호':'2026-11','김태석':'2026-11','김우진':'2026-12','김슬기':'2026-12'},HIDE_ROSTER_FROM={'장윤호':'2026-12'};
+// [2026-12-15] 기간 한정 제외 [시작월, 끝월] — 김원득: 11월만 빠지고 12월부터 다시 표시
+const OFF_ROSTER_SPAN={'김원득':['2026-11','2026-11']};
 const DROP=['김성윤'],HIDE_ALWAYS=['김윤호'],DIRECT=['김인태','김현식'],WEB_SANG=['웹마케팅팀'],EXCLUDE_SS_OWNER=['쌤이다 관리자','엄현호','임현호'];
 const OFF_CAMPAIGNS=['ARA_노트릴스_채리_2606','ARA_GT노트피드백_영상_2605','[소재01] 릴스_너만본다_유채리_수학81→100_영어83→96','캐러셀_01_중간고사전략_4장','아라온스쿨_잠재고객_5단계루틴_2606W19','ARA_기초부족_단일이미지_2505','ARA_MLST캐러셀_2606_광고01','ARA_MLST_V3_무료점검','원톱_같은점수다른처방_릴스_2608','정지_단일5종(삭제-학생들악플바이럴)','학습관리 무료컨설팅','메타광고','ARA_원톱_박은영_중간고사훅_2608','지금 당장 방으로가세요_AD','ARA_노트필기_중간고사_전환_2608','코넬필기_5R릴스_2608'];
 const ON_CAMPAIGNS=['ARA_노트릴스_영상_2505','AD_노트필기릴스_방학점검_2607','위너노트필기','위너MLST','위너노트릴스'];
@@ -324,7 +326,7 @@ function assignees(){const R_=SR();let st=-1;for(let i=0;i<R_.length;i++)if(R_[i
   const t=[0,1,2].map(k=>{const o=1+k*6;return {db:pi(r[o]),visit:pi(r[o+1]),setting:pi(r[o+2]),cancel:pi(r[o+3]),order:pi(r[o+4]),sales:money(r[o+5]),cost:(parseFloat(r[19+k*3])||0)*1e4,roas:parseFloat(r[20+k*3])||0,eff:parseFloat(r[21+k*3])||0,soj:String(r[28+k]||'')};});
   out.push({name:nm,t,vcoh:String(r[32]||''),scoh:r[33]===undefined||r[33]===null?null:String(r[33])});}   // scoh = 이번 달 결제 매출(노션)의 리드 유입월 분해 'YYMM:원;…' — GAS 12/9 이후에만 있음
  return {list:out,extraDb};}
-function hiddenNames(p){const ym=p==='month'?YM:p==='last'?LYM:'';const f=src=>ym?Object.keys(src).filter(k=>ym>=src[k]):[];return {drop:DROP.concat(f(OFF_ROSTER_FROM)),hide:HIDE_ALWAYS.concat(f(HIDE_ROSTER_FROM))};}
+function hiddenNames(p){const ym=p==='month'?YM:p==='last'?LYM:'';const f=src=>ym?Object.keys(src).filter(k=>ym>=src[k]):[];const sp=ym?Object.keys(OFF_ROSTER_SPAN).filter(k=>ym>=OFF_ROSTER_SPAN[k][0]&&ym<=OFF_ROSTER_SPAN[k][1]):[];return {drop:DROP.concat(f(OFF_ROSTER_FROM),sp),hide:HIDE_ALWAYS.concat(f(HIDE_ROSTER_FROM))};}
 function daily(){const R_=SR(),m={};const st=rowOf('일자별유입');if(st<0)return m;for(let i=st+1;i<R_.length;i++){const k=String(R_[i][0]||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(k))break;m[k]=(m[k]||0)+pi(R_[i][1]);}return m;}
 function meta(){const M={sp:{},day:{},until:''};((D.meta&&D.meta.rows)||[]).forEach(r=>{const k=String(r[0]||'').trim();if(k.indexOf('_본사일별_')===0)M.day[k.slice(6)]=pi(r[1]);else if(k.indexOf('_그로스_')===0)M.sp[k.slice(5)]=pi(r[1]);
   if(k==='_갱신'){const m=String(r[3]||'').match(/~(\d{4}-\d{2}-\d{2})/);if(m)M.until=m[1];else{const x=String(r[1]||'').match(/(\d{4})-(\d{2})-(\d{2})/);if(x)M.until=addD(x[1]+'-'+x[2]+'-'+x[3],-1);}}});
