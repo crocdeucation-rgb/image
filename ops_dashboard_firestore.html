@@ -1991,18 +1991,25 @@ async function loadSalesMTD(){
         if(nm&&!n2t[nm]) n2t[nm]=t;
       });});
     });
-    // 컬럼: 0기준월 1방문일 2구분 3이름 4학년 5사업 6팀 7계약금액
+    // ★ [2026-12-17] 컬럼 위치를 고정하지 않고 1행 머리글로 찾는다.
+    //   시트에 '상담'·'담임' 칸이 끼어들면서 팀=7·금액=9로 밀렸는데 예전 고정값(팀 6·금액 7)을 읽어 금액이 전부 0원으로 떴다.
+    //   팀 = 머리글 '팀' 칸 / 금액 = 팀 칸 오른쪽에서 처음 나오는 'N,NNN원' 칸 (금액 칸엔 머리글이 없음)
+    var H=(rows[0]||[]).map(function(x){return String(x||'').trim();});
+    var iG=H.indexOf('구분'); if(iG<0) iG=2;
+    var iN=H.indexOf('이름'); if(iN<0) iN=3;
+    var iT=H.indexOf('팀');   if(iT<0) iT=6;
+    var amtOf=function(r){ for(var k=iT+1;k<r.length;k++){ var v=String(r[k]||'').trim(); if(/^[\d,]+\s*원$/.test(v)) return W(v); } return 0; };
     var by={A:{c:0,amt:0},B:{c:0,amt:0},기타:{c:0,amt:0},미상:{c:0,amt:0}}, tot={c:0,amt:0}, gubun={};
     rows.forEach(function(r){
       if((r[0]||'').trim()!==ym) return;
-      var g=(r[2]||'').trim();
+      var g=(r[iG]||'').trim();
       if(g.indexOf('자체매출')<0) return;           // 추가계약 = 구분이 자체매출 계열
-      var team=(r[6]||'').trim(), tk;
+      var team=(r[iT]||'').trim(), tk;
       if(team==='A') tk='A';
       else if(team==='B') tk='B';
       else if(/기타|GT|link/i.test(team)) tk='기타';   // 팀칸이 '기타'(GT-LINK 등 팀 무관 상품연장) → 그대로 기타
-      else { var nm=String(r[3]||'').replace(/\(.*?\)/g,'').replace(/\s+/g,'').trim(); tk=n2t[nm]||'미상'; }  // 팀칸 비었거나 오입력 → 담임으로 판정
-      var amt=W(r[7]);
+      else { var nm=String(r[iN]||'').replace(/\(.*?\)/g,'').replace(/\s+/g,'').trim(); tk=n2t[nm]||'미상'; }  // 팀칸 비었거나 오입력 → 담임으로 판정
+      var amt=amtOf(r);
       by[tk].c++; by[tk].amt+=amt; tot.c++; tot.amt+=amt;
       if(!gubun[g]) gubun[g]={c:0,amt:0}; gubun[g].c++; gubun[g].amt+=amt;
     });
