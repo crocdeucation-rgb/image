@@ -1512,7 +1512,7 @@ document.getElementById('w_s').innerHTML=won(D.web.sales)+' <span>원</span>';do
 try{var _wsub=(D.web&&D.web.sub)||[],_wse=document.getElementById('w_sub');
 // ★ [2026-12-09] 2026-12부터 웹마 분리퍼널(파인더·메이킷·부평) 종료 → 이달 이후 화면에서 숨김. 지난달·전체는 그대로.
 (function(){ var k=window.__monthKey||'현재', now=new Date(), cur=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2);
-  var mk=(k==='현재')?cur:k; if(/^\d{4}-\d{2}$/.test(mk) && mk>='2026-12') _wsub=_wsub.filter(function(s){ return ['파인더','메이킷','부평'].indexOf(String(s.name).trim())<0; }); })();
+  var mk=(k==='현재')?cur:k; if(/^\d{4}-\d{2}$/.test(mk) && mk>='2026-12') _wsub=_wsub.filter(function(s){ if(['파인더','메이킷','부평'].indexOf(String(s.name).trim())<0) return true; return (+s.sales||0)>0||(+s.ord||0)>0||(+s.set||0)>0; }); })();   // [2026-12-19] 종료 퍼널도 실적 생기면 표시
 if(_wse)_wse.innerHTML=_wsub.map(function(s){return '<div class="wsr"><span class="wsn">'+s.name+'</span><span class="wsv"><b>'+won(s.sales)+'</b>원<em>세팅 '+s.set+' · 오더 '+s.ord+' · '+s.rate+'%</em></span></div>';}).join('');}catch(e){}
 document.getElementById('s_s').innerHTML=won(D.sang.sales)+' <span>원</span>';document.getElementById('s_set').textContent=D.sang.set;document.getElementById('s_ord').textContent=D.sang.ord;document.getElementById('s_r').textContent=D.sang.rate+'%';document.getElementById('s_cx').textContent=won(D.sang.cxa)+'원';
 // ★ [2026-12-09] 지점 인원 = dashData/branch-head (GAS saveBranchHead — hr.html 규칙, 월 종결 시점 재직).
