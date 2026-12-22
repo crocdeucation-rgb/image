@@ -68,6 +68,8 @@ button{font:inherit}
 .chips .k.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chips .k b{color:var(--red);font-weight:800}
 .chips .k.on b{color:#ffb3c1}
+.chips .k.st{cursor:default}
+.chips .lbl{flex-basis:100%;font-size:11px;color:var(--mute);font-weight:600;margin-bottom:1px}
 .chips .hint{flex-basis:100%;font-size:11px;color:var(--mute);margin-top:1px}
 
 /* 담당자 배지 · 이름 */
@@ -107,6 +109,23 @@ a.nm:hover{color:var(--acc);text-decoration:underline}
 .hlrow .vl{margin-left:auto;font-size:12px;font-weight:800;color:var(--acc);white-space:nowrap}
 .hlrow .no{display:none}
 
+/* 덕질 스탯 v2 */
+.hl{display:block;padding:10px 12px 12px;overflow-y:auto;min-height:0}
+.hl-card{max-height:46%;flex:0 1 auto}
+.pf-card{min-height:42%}
+@media (max-width:1240px){.hl-card{max-height:none}.pf-card{min-height:0}}
+.hl-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hl-c{border:1px solid var(--line2);background:#fbfbfc;border-radius:11px;padding:9px 11px;min-width:0}
+.hl-c.me{background:var(--acc-s);border-color:#d9dcff}
+.hl-h{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--sub);font-weight:700}
+.hl-h .ic{font-size:14px}.hl-h .t{color:var(--ink2);font-weight:800}.hl-h .per{margin-left:auto;font-size:10px;color:var(--mute);font-weight:600;white-space:nowrap}
+.hl-b{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+.hl-b .who{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hl-b .val{margin-left:auto;font-size:13px;font-weight:800;color:var(--acc);white-space:nowrap}
+.hl-s{font-size:10.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-me{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:11px;padding:10px 12px;margin-bottom:8px;font-size:12.5px}
+.hl-me b{font-weight:800}.hl-me span{opacity:.85;margin-left:4px}
+.hl-me-t{font-size:11px;opacity:.85;margin-top:3px}
 /* ── 오늘 할 일 ── */
 .td-cnt{display:flex;gap:5px}
 .td-cnt span{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#f1f2f5;color:var(--sub)}
@@ -212,7 +231,6 @@ a.nm:hover{color:var(--acc);text-decoration:underline}
   <span class="today" id="today"></span>
   <span class="upd" id="upd">불러오는 중...</span>
   <span class="sp"></span>
-  <label class="me">나 <select id="me-sel" onchange="tdMe(this.value)"><option value="">전체 보기</option></select></label>
   <button class="rf" onclick="loadAll()">새로고침</button>
 </div>
 
@@ -272,7 +290,7 @@ a.nm:hover{color:var(--acc);text-decoration:underline}
 
   <!-- 스탯 -->
   <div class="colwrap sec" style="order:1">
-    <div class="card grow">
+    <div class="card grow pf-card">
       <div class="ch">
         <span class="t"><i style="background:#7c3aed"></i><span id="m-rank">이번달</span> 그로스팀 스탯</span>
         <span class="seg sp" id="pf-tabs">
@@ -289,8 +307,8 @@ a.nm:hover{color:var(--acc);text-decoration:underline}
         </table>
       </div>
     </div>
-    <div class="card">
-      <div class="ch"><span class="t"><i style="background:#f59e0b"></i>덕질 스탯</span><span class="badge sp">이번 주</span></div>
+    <div class="card hl-card">
+      <div class="ch"><span class="t"><i style="background:#f59e0b"></i>덕질 스탯</span><span class="badge sp">이번 달 · 최근 7일 · 오늘</span></div>
       <div class="hl" id="hl"></div>
     </div>
   </div>
@@ -368,7 +386,7 @@ async function loadAll(){
   document.getElementById('upd').textContent='불러오는 중...';
   var _t=new Date(Date.now()+9*3600000); document.getElementById('today').textContent=(_t.getUTCMonth()+1)+'/'+_t.getUTCDate()+'('+'일월화수목금토'[_t.getUTCDay()]+')';
   await Promise.all([loadSit(),loadSum(),loadSched()]);
-  meOptions(); if(TD_ME){ renderSched(); }
+  meOptions(); if(TD_ME){ renderSched(); } try{renderHL()}catch(e){}
   document.getElementById('upd').textContent='업데이트 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 }
 
@@ -380,7 +398,7 @@ async function loadAll(){
 //   규칙: 미접촉(배정 1시간·기록 없음) / 방문 = 중간관리(D-3) → 확인콜(D-1, 방문 3시간 전까지) → 팔로업(D+1)
 //         재연락(부재 = 다음 날, 홀딩 = 7일 뒤 · 연기로 날짜 지정) / 📌우선 = 고정
 // ════════════════════════════════════════════════════════════
-var TD_ROWS=[], TD_LOG={}, TD_ME=(function(){try{return localStorage.getItem('td_me')||''}catch(e){return ''}})(), TD_UP=false, TD_DONE=false, TD_POP=null;
+var TD_ROWS=[], TD_LOG={}, TD_ME='',   /* [2026-12-23] 전체 보기 고정 */ TD_UP=false, TD_DONE=false, TD_POP=null;
 // 할 일에서 뺄 사람 — 리드 담당이 끝난 인원(분리퍼널 종료·업무 배제·대표). 남은 리드는 재배정 전까지 '전체'에도 안 보임
 var TD_HIDE=['김윤호','장윤호','우혜림','김원득','김우진','노영호','김태석','김슬기','엄현호'];
 var TD_LAB={new:'미접촉',mid:'중간관리',call:'확인콜',fu:'팔로업',re:'재연락',pin:'고정'};
@@ -435,7 +453,7 @@ function tdItem(l, now){
     }
   }
   // 재연락
-  if(/부재|홀딩/.test(st)){
+  if(/부재|홀딩/.test(st) && l.since && now-tdD(l.since)<30*86400000){   // [2026-12-23] 마지막으로 손댄 지 30일 넘은 옛 부재·홀딩은 제외
     var k2='re@'+(l.since||''), sk=tdLast(l.pid,k2);
     if(!(sk&&sk.op==='skip')){
       var lastDone=null; (TD_LOG[l.pid]||[]).forEach(function(x){ if(x.key===k2&&x.op==='done'&&(!lastDone||x.at>lastDone.at)) lastDone=x; });
@@ -445,7 +463,7 @@ function tdItem(l, now){
     }
   }
   // 📌 우선 = 오늘 고정
-  if(l.prio && !/취소|결번|중복|니즈없음|거절|무효|대상아님/.test(st) && (!l.sign || now-tdD(l.sign)<60*86400000)){ var k3='pin@'+tdIso(now).slice(0,10); if(!done(k3)) return {type:'pin',key:k3,due:tdDay(now,0,23,59),l:l}; }
+  // [2026-12-23] 📌우선 고정은 뺌(옛 체크가 수백 건 '오늘'로 쌓임)
   return null;
 }
 
@@ -487,8 +505,8 @@ function tdRender(){
   document.getElementById('td-td').textContent='오늘 '+today.length;
   document.getElementById('td-dn').textContent='완료 '+D.length;
   var kt=document.getElementById('k-td'); if(kt){ kt.innerHTML=(over.length+today.length)+'<small>건</small>'; document.getElementById('k-td-s').innerHTML=over.length?'기한 지남 <b>'+over.length+'</b>':'밀린 것 없음'; document.getElementById('k-td-box').classList.toggle('warn',over.length>0); }
-  var f='<span class="k'+(TD_ME?'':' on')+'" onclick="tdMe(\'\')">전체</span>';
-  Object.keys(who).sort(function(a,b){return who[b].n-who[a].n}).forEach(function(a){ f+='<span class="k'+(TD_ME===a?' on':'')+'" onclick="tdMe(\''+a+'\')">'+esc(a)+(who[a].o?'<b>'+who[a].o+'</b>':'')+'</span>'; });
+  var f='<span class="lbl">담당자별 남은 할 일 · <b style="color:var(--red)">빨강</b> = 기한 지남</span>';
+  Object.keys(who).sort(function(a,b){return who[b].n-who[a].n}).forEach(function(a){ f+='<span class="k st">'+esc(a)+' '+who[a].n+(who[a].o?' <b>'+who[a].o+'</b>':'')+'</span>'; });
   document.getElementById('td-flt').innerHTML=f;
   var h='';
   if(over.length) h+='<div class="td-sec red">● 기한 지남 '+over.length+'</div>'+over.map(function(t){return tdRow(t)}).join('');
@@ -497,7 +515,7 @@ function tdRender(){
   h+='<div class="td-fold" onclick="TD_DONE=!TD_DONE;tdRender()">'+(TD_DONE?'▾':'▸')+' 오늘 끝낸 것 '+D.length+'건</div>'+(TD_DONE?D.map(function(t){return tdRow(t,true)}).join(''):'');
   document.getElementById('situation').innerHTML=h;
 }
-function tdMe(n){ TD_ME=n; try{localStorage.setItem('td_me',n)}catch(e){} var sel=document.getElementById('me-sel'); if(sel) sel.value=n; tdRender(); try{renderPerf()}catch(e){} try{renderSched()}catch(e){} }
+function tdMe(n){ TD_ME=n; try{localStorage.setItem('td_me',n)}catch(e){} var sel=document.getElementById('me-sel'); if(sel) sel.value=n; tdRender(); try{renderPerf()}catch(e){} try{renderSched()}catch(e){} try{renderHL()}catch(e){} }
 // '나' 선택 목록 = 할 일·방문·스탯에 나오는 담당자
 function meOptions(){ var sel=document.getElementById('me-sel'); if(!sel) return; var set={}; TD_ROWS.forEach(function(l){ if(l.as&&TD_HIDE.indexOf(l.as)===-1) set[l.as]=1; }); VS_ROWS.forEach(function(x){ if(x.as&&TD_HIDE.indexOf(x.as)===-1) set[x.as]=1; });
   sel.innerHTML='<option value="">전체 보기</option>'+Object.keys(set).sort().map(function(n){return '<option'+(n===TD_ME?' selected':'')+'>'+esc(n)+'</option>'}).join(''); }
@@ -601,34 +619,60 @@ async function loadSum(){
   document.getElementById('dn-w').textContent=pickDay(r12[2]);
   renderHL(); renderPerf();
 }
+// [2026-12-23] 덕질 스탯 v2 — 칭호 카드. 이번 달 스탯(요약 시트) + 최근 7일 오더(일정 시트) + 오늘 할 일 처리 기록으로 계산
+//   비율 칭호는 표본 기준(방문 5·DB 10)을 넘긴 사람만. '나'를 고르면 맨 위에 내 순위·다음 순위까지 거리
 function renderHL(){
+  var el=document.getElementById('hl'); if(!el||!summaryRows.length) return;
   var hl={};
-  for(var i=0;i<summaryRows.length;i++){ if(summaryRows[i]&&summaryRows[i][0]==='주간하이라이트'){ for(var j=i+1;j<Math.min(i+9,summaryRows.length);j++){var r=summaryRows[j];if(!r||!r[0])break;hl[r[0]]={name:r[1]||'-',val:r[2]||'',extra:r[3]||''}} break; } }
-  // [2026-10] 급상승왕 = 매출순 순위 상승폭 (매출 기준)
-  var _hideAll=hideFor(0);   // 덕질 스탯은 이번달 기준
-  function rankOf(tab){var o=tab*6+1,_hd=hideFor(tab),a=[];getAssigneeRows().forEach(function(r){var nm=((r[0]||'')+'').trim();if(_hd.indexOf(nm)!==-1)return;var sn=parseFloat(((r[o+5]||'0')+'').replace(/[^0-9.]/g,''))||0;a.push({name:nm,sales:sn});});a.sort(function(x,y){return y.sales-x.sales;});var rk={};a.forEach(function(x,idx){rk[x.name]=idx+1;});return rk;}
-  var curR=rankOf(0), prvR=rankOf(1), topRise=null, mx=0;
-  Object.keys(curR).forEach(function(nm){var d=(prvR[nm]||99)-(curR[nm]||99);if(d>mx){mx=d;topRise=nm;}});
-  var row=function(ic,lb,nm,vl){return '<div class="hlrow"><span class="ic">'+ic+'</span><span class="lb">'+lb+'</span><span class="nm">'+esc(nm||'-')+'</span><span class="vl">'+esc(vl||'')+'</span></div>';};
-  var _o=1;
-  var _stat={db:{n:'-',v:0},od:{n:'-',v:0},sl:{n:'-',v:0}};
-  getAssigneeRows().forEach(function(r){
-    var nm=((r[0]||'')+'').trim();
-    if(_hideAll.indexOf(nm)!==-1) return;   // 김성윤·김윤호 제외
-    var db=+(r[_o]||0), od=+(r[_o+4]||0), sl=parseFloat(((r[_o+5]||'0')+'').replace(/[^0-9.]/g,''))||0;
-    if(db>_stat.db.v){_stat.db={n:nm,v:db};}
-    if(od>_stat.od.v){_stat.od={n:nm,v:od};}
-    if(sl>_stat.sl.v){_stat.sl={n:nm,v:sl};}
-  });
-  document.getElementById('hl').innerHTML =
-      row('💰','매출왕',_stat.sl.n,_stat.sl.v?_stat.sl.v.toLocaleString()+'만':'-')
-    + row('🎯','오더왕',_stat.od.n,_stat.od.v?_stat.od.v+'건':'-')
-    + row('📥','DB왕',_stat.db.n,_stat.db.v?_stat.db.v+'건':'-')
-    + (topRise&&mx>0?row('🚀','급상승왕',topRise,'▲'+mx):row('🚀','급상승왕','-',''))
-    + row('🏆','방문왕',hl['방문왕']?hl['방문왕'].name:'-',hl['방문왕']?hl['방문왕'].val:'')
-    + row('⚡','전환왕',hl['전환왕']?hl['전환왕'].name:'-',hl['전환왕']?hl['전환왕'].val:'')
-    + row('⏳','홀딩회수',hl['홀딩회수']?hl['홀딩회수'].name:'-',hl['홀딩회수']?hl['홀딩회수'].val:'')
-    + row('🔄','부재회수',hl['부재회수']?hl['부재회수'].name:'-',hl['부재회수']?hl['부재회수'].val:'');
+  for(var i=0;i<summaryRows.length;i++){ if(summaryRows[i]&&summaryRows[i][0]==='주간하이라이트'){ for(var j=i+1;j<Math.min(i+9,summaryRows.length);j++){var r=summaryRows[j];if(!r||!r[0])break;hl[r[0]]={name:r[1]||'',val:r[2]||'',extra:r[3]||''}} break; } }
+  var hide=hideFor(0), P=[];
+  var num=function(v){return parseFloat(((v||'0')+'').replace(/[^0-9.]/g,''))||0};
+  getAssigneeRows().forEach(function(r){ var nm=((r[0]||'')+'').trim(); if(!nm||hide.indexOf(nm)!==-1||nm==='김현식') return;
+    var m={name:nm,db:+(r[1]||0),vs:+(r[2]||0),se:+(r[3]||0),ca:+(r[4]||0),od:+(r[5]||0),s:num(r[6])}, l={s:num(r[12]),od:+(r[11]||0)};
+    m.ls=l.s; if(m.db||m.vs||m.od||m.s) P.push(m); });
+  if(!P.length){ el.innerHTML='<div class="empty">데이터 없음</div>'; return; }
+  var best=function(f,ok,low){ var c=P.filter(ok||function(){return true}).map(function(p){return {p:p,v:f(p)}}).filter(function(x){return isFinite(x.v)&&(low||x.v>0)});
+    c.sort(function(a,b){return low?a.v-b.v:b.v-a.v}); return c[0]||null; };
+  var man=function(v){return (Math.round(v*10)/10).toLocaleString()+'만'}, pc=function(v){return Math.round(v)+'%'};
+  // 달 진행률(페이스): 이번 달 경과일 ÷ 그달 일수
+  var k=new Date(Date.now()+9*3600000), dN=k.getUTCDate(), dM=new Date(Date.UTC(k.getUTCFullYear(),k.getUTCMonth()+1,0)).getUTCDate();
+  // 최근 7일 오더(일정 시트)
+  var from=tdIso(tdDay(new Date(),-6,0,0)).slice(0,10), O={}, whale=null;
+  (VS_ROWS||[]).forEach(function(x){ if(x.type!=='order'||x.d<from||!x.as||TD_HIDE.indexOf(x.as)!==-1) return; O[x.as]=(O[x.as]||0)+1; if(!whale||x.sales>whale.sales) whale=x; });
+  var hot=Object.keys(O).sort(function(a,b){return O[b]-O[a]})[0];
+  // 오늘 할 일 완료(처리 기록)
+  var asOf={}; (TD_ROWS||[]).forEach(function(l){asOf[l.pid]=l.as}); var T={}, today=tdIso(new Date()).slice(0,10);
+  Object.keys(TD_LOG||{}).forEach(function(pid){ (TD_LOG[pid]||[]).forEach(function(x){ if(x.op==='done'&&String(x.at).slice(0,10)===today&&asOf[pid]) T[asOf[pid]]=(T[asOf[pid]]||0)+1; }); });
+  var killer=Object.keys(T).sort(function(a,b){return T[b]-T[a]})[0];
+  // 급상승(매출 순위, 지난달 대비)
+  var rk=function(key){ return P.slice().sort(function(a,b){return b[key]-a[key]}).reduce(function(o,p,i){o[p.name]=i+1;return o},{}); };
+  var rNow=rk('s'), rPrev=rk('ls'), rise=null; P.forEach(function(p){ if(!p.ls) return; var d=rPrev[p.name]-rNow[p.name]; if(d>0&&(!rise||d>rise.d)) rise={p:p,d:d}; });
+
+  var C=[];
+  var add=function(ic,t,per,who,val,sub){ if(who) C.push({ic:ic,t:t,per:per,who:who,val:val,sub:sub}); };
+  var x;
+  x=best(function(p){return p.s}); if(x) add('👑','매출왕','이번 달',x.p.name,man(x.v),'오더 '+x.p.od+'건');
+  x=best(function(p){return p.s/p.db},function(p){return p.db>=10}); if(x) add('🪙','알부자','DB당 매출',x.p.name,man(x.v),'DB '+x.p.db+'건으로 '+man(x.p.s));
+  x=best(function(p){return p.od/p.vs*100},function(p){return p.vs>=5}); if(x) add('🎯','저격수','방문→오더',x.p.name,pc(x.v),'방문 '+x.p.vs+' → 오더 '+x.p.od);
+  x=best(function(p){return p.ca/p.vs*100},function(p){return p.vs>=5},true); if(x) add('🧊','철벽','방취율 최저',x.p.name,pc(x.v),'방문 '+x.p.vs+'건 중 취소 '+x.p.ca);
+  x=best(function(p){return p.vs/p.db*100},function(p){return p.db>=10}); if(x) add('🚪','문지기','DB→방문',x.p.name,pc(x.v),'DB '+x.p.db+' → 방문 '+x.p.vs);
+  x=best(function(p){return p.ls?p.s/(dN/dM)/p.ls*100:NaN},function(p){return p.ls>0&&p.s>0}); if(x) add('📈','페이스','지난달 대비',x.p.name,pc(x.v),'이대로면 이번 달 '+man(x.p.s/(dN/dM)));
+  if(hot) add('🔥','불꽃','최근 7일',hot,O[hot]+'건','최근 7일 오더 최다');
+  if(whale) add('🐋','고래','최근 7일 최고 한 건',whale.as,man(whale.sales/10),esc(whale.name)+' '+esc(whale.grade));
+  if(rise) add('🚀','급상승','매출 순위',rise.p.name,'▲'+rise.d,'지난달 '+rPrev[rise.p.name]+'위 → '+rNow[rise.p.name]+'위');
+  if(killer) add('✅','할 일 킬러','오늘',killer,T[killer]+'개','오늘 할 일 완료 최다');
+  if(hl['홀딩회수']&&hl['홀딩회수'].name&&hl['홀딩회수'].name!=='-') add('⏳','홀딩 회수','이번 주',hl['홀딩회수'].name,hl['홀딩회수'].val+'건','홀딩 리드 다시 살림');
+  if(hl['부재회수']&&hl['부재회수'].name&&hl['부재회수'].name!=='-') add('📞','부재 회수','이번 주',hl['부재회수'].name,hl['부재회수'].val+'건','부재 리드 다시 연결');
+
+  // 내 현황(‘나’ 선택 시)
+  var meH='';
+  if(TD_ME){ var me=P.filter(function(p){return p.name===TD_ME})[0];
+    if(me){ var srt=P.slice().sort(function(a,b){return b.s-a.s}), r=srt.indexOf(me)+1, up=srt[r-2];
+      var mine=C.filter(function(c){return c.who===TD_ME}).map(function(c){return c.ic+' '+c.t});
+      meH='<div class="hl-me"><div><b>'+esc(TD_ME)+'</b> · 매출 '+r+'위 '+(up?'<span>'+(r-1)+'위까지 '+man(up.s-me.s)+'</span>':'<span>1위 유지 중</span>')+'</div>'
+        +'<div class="hl-me-t">'+(mine.length?'내 칭호: '+mine.join(' · '):'아직 칭호 없음 — 저격수(방문→오더)나 철벽(방취율)부터 노려봐')+'</div></div>'; } }
+  el.innerHTML=meH+'<div class="hl-g">'+C.map(function(c){ return '<div class="hl-c'+(c.who===TD_ME?' me':'')+'"><div class="hl-h"><span class="ic">'+c.ic+'</span><span class="t">'+c.t+'</span><span class="per">'+c.per+'</span></div>'
+    +'<div class="hl-b"><span class="who">'+esc(c.who)+'</span><span class="val">'+c.val+'</span></div><div class="hl-s">'+c.sub+'</div></div>'; }).join('')+'</div>';
 }
 function setPerfTab(i){perfTab=i;var ts=document.querySelectorAll('#pf-tabs .tab');for(var k=0;k<ts.length;k++)ts[k].classList.toggle('on',k===i);renderPerf()}
 // [2026-12-22] 순위 = 고른 지표 기준. ROAS·광고비·수수료는 이 화면에서 뺌(실무자용). 비율 지표는 표본이 적으면 순위에서 제외
