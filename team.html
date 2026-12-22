@@ -158,11 +158,6 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
 .pf-stats .hint{flex-basis:100%;font-size:10.5px;color:#9aa1ad;margin-top:2px}
 .pf td.key{font-weight:900;color:var(--purple);font-size:14px}
 .pf td.na{color:#c2c8d2!important;font-weight:600!important;font-size:11px!important}
-/* 업무 시스템 공지 박스 */
-.notice-oct{font-size:12px;line-height:1.75;opacity:.96;word-break:keep-all;overflow-wrap:break-word}
-.notice-oct b.y{color:#ffd966}
-.fee-mini{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
-.fee-mini span{font-size:11px;font-weight:700;background:rgba(255,255,255,.12);border-radius:6px;padding:2px 8px}
 
 @media (max-width:1240px){
   .board{grid-template-columns:minmax(0,1fr);height:auto}
@@ -312,7 +307,6 @@ const SCHEDULE_CSV_URL  = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRCsX
 const WORK_CSV_URL      = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRp14Bg9QZsfrfO9bv63ZjHnM4OL5A-7-eiQX-J4hVku0W-qwKmTQT6vlVRp-vBGBM87wajO7Qe6Xs_/pub?gid=1370179906&single=true&output=csv';
 const WEBAPP_URL        = 'https://script.google.com/macros/s/AKfycbxu_6qC9WKTtVcAJJtoh_EfmvUbyzbkZFlTRC7uUr_dFmUYehON0Vhb3HdAwrTnF37w/exec';
 
-const MID_DAYS=4;
 const ASSIGNEES=['우혜림','김윤호','장윤호','박창건','김태석','김성윤','노영호','김원득','김우진','안준섭','김주환','김슬기','서경윤','김인태','김민성','김예원'];   // [2026-12-22] 김인태·김민성·김예원 추가(12/18 배정 5명)   // [2026-11-17] 서경윤 추가
 // [2026-10-07] 화면에서 숨길 담당자 (시트 인덱스 밀림 방지 위해 배열은 유지, 렌더만 제외)
 const HIDE_ASSIGNEES=[];   // [2026-12-22] 김성윤 복귀
