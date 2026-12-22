@@ -419,6 +419,7 @@ async function loadSit(){
     var j=await (await fetch(WEBAPP_URL+'?action=todolog')).json(); TD_LOG={};
     (j.rows||[]).forEach(function(x){ (TD_LOG[x.pid]=TD_LOG[x.pid]||[]).push(x); });
   }catch(e){ /* 처리 기록을 못 읽어도 목록은 보여줌 */ }
+  if(!TD_ROWS.length){ document.getElementById('situation').innerHTML='<div class="empty">할 일 원본(상황판 시트)이 비어 있어요 — 대쉬보드 dashPush 실행 로그를 확인해 주세요</div>'; return; }
   tdRender();
 }
 
