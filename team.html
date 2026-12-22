@@ -571,7 +571,7 @@ function renderSched(){
   var kv=document.getElementById('k-vs'); if(kv){ kv.innerHTML=TV.length+'<small>건</small>'; document.getElementById('k-vs-s').innerHTML=wait?'결과 입력 대기 <b>'+wait+'</b>':'대기 없음'; }
   var from=tdIso(tdDay(now,-6,0,0)).slice(0,10);
   var O=VS_ROWS.filter(function(x){return x.type==='order'&&x.d>=from&&x.d<=today}).sort(function(a,b){return b.d.localeCompare(a.d)});
-  document.getElementById('od-list').innerHTML=O.length?O.map(function(x){return '<div class="od-it"><span class="dt">'+tdFmt(tdD(x.d)).replace(/\(.\)/,'')+'</span><span>'+nmL(x.name,x.pid)+' <span class="gr" style="font-size:10.5px;color:#a7aeba">'+esc(x.grade)+'</span> '+asB(x.as)+'</span><span class="amt">'+(x.sales?Math.round(x.sales/100)/10+'만':'')+'</span></div>'}).join(''):'<div class="empty">최근 7일 오더 없음</div>';
+  document.getElementById('od-list').innerHTML=O.length?O.map(function(x){return '<div class="od-it"><span class="dt">'+tdFmt(tdD(x.d)).replace(/\(.\)/,'')+'</span><span>'+nmL(x.name,x.pid)+' <span class="gr" style="font-size:10.5px;color:#a7aeba">'+esc(x.grade)+'</span> '+asB(x.as)+'</span><span class="amt">'+(x.sales?(Math.round(x.sales)/10).toLocaleString()+'만':'')+'</span></div>'}).join(''):'<div class="empty">최근 7일 오더 없음</div>';
 }
 
 function sg(g){if(!g)return'';if(g.indexOf('초')>=0){var m=g.match(/\d+/);return m?'초'+m[0]:'초'}if(g.indexOf('중')>=0){var m=g.match(/\d+/);return m?'중'+m[0]:'중'}if(g.indexOf('고')>=0){var m=g.match(/\d+/);return m?'고'+m[0]:'고'}return g}
