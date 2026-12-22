@@ -102,7 +102,7 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
 .empty{padding:16px 14px;text-align:center;color:#b5bac4;font-size:11.5px}
 
 .as.hye{background:var(--green)} .as.kim{background:var(--blue)} .as.jang{background:#f97316} .as.park{background:var(--purple)} .as.ahn{background:#4338ca}
-.as.woo{background:var(--red)} .as.tae{background:var(--cyan)} .as.sung{background:#7c3aed} .as.noh{background:#0d9488} .as.won{background:#b45309} .as.seul{background:#db2777} .as.intae{background:#0369a1} .as.mins{background:#65a30d} .as.yewon{background:#e11d48} .as.seo{background:#65a30d}
+.as.woo{background:var(--red)} .as.tae{background:var(--cyan)} .as.sung{background:#7c3aed} .as.noh{background:#0d9488} .as.won{background:#b45309} .as.seul{background:#db2777} .as.intae{background:#0369a1} .as.mins{background:#ca8a04} .as.yewon{background:#e11d48} .as.seo{background:#65a30d}
 
 .wk{width:100%;border-collapse:collapse;font-size:12px}
 .wk th{background:#f7f8fb;color:#6b7280;font-weight:700;font-size:9.5px;padding:6px 3px;text-align:center}
@@ -111,6 +111,13 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
 .wk td.nm{text-align:left;padding-left:14px;white-space:nowrap;font-weight:800}
 .wk tr:last-child td{border-bottom:none}
 
+/* [2026-12-22] 스탯 기준 칩 */
+.pf-stats{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px 10px;border-bottom:1px solid var(--line)}
+.pf-stats .k{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#4b5563;cursor:pointer}
+.pf-stats .k.on{background:#1f2937;color:#fff;border-color:#1f2937}
+.pf-stats .hint{flex-basis:100%;font-size:10.5px;color:#9aa1ad;margin-top:2px}
+.pf td.key{font-weight:900;color:var(--purple);font-size:14px}
+.pf td.na{color:#c2c8d2!important;font-weight:600!important;font-size:11px!important}
 /* 업무 시스템 공지 박스 */
 .notice-oct{font-size:12px;line-height:1.75;opacity:.96;word-break:keep-all;overflow-wrap:break-word}
 .notice-oct b.y{color:#ffd966}
@@ -141,7 +148,7 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
   .top .upd{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .top .rf{font-size:11px;padding:5px 10px;white-space:nowrap;flex-shrink:0}
   /* [2026-10-15] 모바일 = 가로 잘림/스크롤 대신 2줄 요약 리스트.
-     1줄: [순위] 담당자 ····· 매출 / 2줄: 수수료·오더·DB·방문·세팅·ROAS 전부 */
+     1줄: [순위] 담당자 ····· 고른 지표 / 2줄: 매출·DB·방문·세팅·오더·DB당·방문율·전환 */
   .pfwrap{min-width:0;overflow:visible}
   .pf{display:block;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
   .pf thead{display:none}
@@ -153,9 +160,10 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
   .pf td{display:block;padding:0;border:none;text-align:left}
   .pf td.rk{grid-area:rank;font-size:11px;text-align:center;line-height:1.25;white-space:nowrap}
   .pf td.nm{grid-area:name;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pf td.sl{grid-area:sales;font-size:14px;font-weight:800;color:var(--purple);text-align:right;white-space:nowrap}
+  .pf td.sl{display:none;font-size:14px;font-weight:800;color:var(--purple);text-align:right;white-space:nowrap}
   .pf td.mob-meta{grid-area:meta;display:block;font-size:10.5px;color:#8b93a2;line-height:1.4}
-  .pf td.od,.pf td.rt,.pf td.fee,.pf td.db,.pf td.vs,.pf td.se,.pf td.ro{display:none}
+  .pf td.sv,.pf td.od,.pf td.db,.pf td.vs,.pf td.se,.pf td.pd,.pf td.vr,.pf td.cr{display:none}
+  .pf td.key{grid-area:sales;text-align:right}
   .pf td::before{display:none!important}
   .sales{grid-template-columns:repeat(2,1fr)}
   .sales .sc .v{font-size:12.5px;letter-spacing:-.03em;line-height:1.25}
@@ -196,17 +204,18 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
 
     <div class="card colwrap" style="flex:1;min-height:0;gap:0">
       <div class="ch">
-        <span class="t">🏆 <span id="m-rank">이번달</span> 그로스팀 순위 <span style="font-size:10px;font-weight:600;color:#8b93a2">순위=매출순 · 건당 수수료</span></span>
+        <span class="t">🏆 <span id="m-rank">이번달</span> 그로스팀 스탯</span>
         <span class="tabs sp" id="pf-tabs">
           <span class="tab on" onclick="setPerfTab(0)">이번달</span>
           <span class="tab" onclick="setPerfTab(1)">지난달</span>
           <span class="tab" onclick="setPerfTab(2)">전체</span>
         </span>
       </div>
+      <div class="pf-stats" id="pf-stats"></div>
       <div class="pfwrap scroll" style="flex:1">
         <table class="pf">
-          <thead><tr><th>순위</th><th>담당자</th><th>매출</th><th>오더</th><th>건당</th><th>수수료</th><th>DB</th><th>방문</th><th>세팅</th><th>ROAS</th></tr></thead>
-          <tbody id="pf-body"><tr><td colspan="10" class="empty">불러오는 중...</td></tr></tbody>
+          <thead><tr><th>순위</th><th>담당자</th><th id="pf-kh">매출</th><th>매출</th><th>DB</th><th>방문</th><th>세팅</th><th>오더</th><th>DB당</th><th>방문율</th><th>전환율</th></tr></thead>
+          <tbody id="pf-body"><tr><td colspan="11" class="empty">불러오는 중...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -425,71 +434,63 @@ function renderHL(){
     + row('🔄','부재회수',hl['부재회수']?hl['부재회수'].name:'-',hl['부재회수']?hl['부재회수'].val:'');
 }
 function setPerfTab(i){perfTab=i;var ts=document.querySelectorAll('#pf-tabs .tab');for(var k=0;k<ts.length;k++)ts[k].classList.toggle('on',k===i);renderPerf()}
+// [2026-12-22] 순위 = 고른 지표 기준. ROAS·광고비·수수료는 이 화면에서 뺌(실무자용). 비율 지표는 표본이 적으면 순위에서 제외
+var PF_KEY='sales';
+var PF_STATS={
+  sales:{lab:'매출',      unit:'만',  val:function(d){return d.salesNum},                  ok:function(d){return d.salesNum>0}},
+  pdb:  {lab:'DB당 매출', unit:'만',  val:function(d){return d.db?d.salesNum/d.db:0},        ok:function(d){return d.db>=10}, min:'DB 10건 이상'},
+  vrate:{lab:'방문율',    unit:'%',   val:function(d){return d.db?d.vs/d.db*100:0},          ok:function(d){return d.db>=10}, min:'DB 10건 이상'},
+  crate:{lab:'방문→오더', unit:'%',   val:function(d){return d.vs?d.od/d.vs*100:0},          ok:function(d){return d.vs>=5},  min:'방문 5건 이상'},
+  srate:{lab:'세팅→오더', unit:'%',   val:function(d){return d.se?d.od/d.se*100:0},          ok:function(d){return d.se>=3},  min:'세팅 3건 이상'},
+  per:  {lab:'건당 매출', unit:'만',  val:function(d){return d.od?d.salesNum/d.od:0},        ok:function(d){return d.od>=2},  min:'오더 2건 이상'},
+  cxl:  {lab:'방취율 낮은 순', unit:'%', low:true, val:function(d){return d.vs?d.ca/d.vs*100:0}, ok:function(d){return d.vs>=5}, min:'방문 5건 이상'}
+};
+function setPfKey(k){PF_KEY=k;renderPerf()}
+function pfFmt(v,u){if(u==='%')return Math.round(v)+'%';return (Math.round(v*10)/10).toLocaleString()+'만'}
 function renderPerf(){
   if(!summaryRows.length)return;
-  var off=perfTab*6+1, co=19+perfTab*3;
-  // [2026-10] 매출순 순위 (전월 대비는 매출순위로)
+  var off=perfTab*6+1, S=PF_STATS[PF_KEY];
   var _rawA=getAssigneeRows();
-  function calcSalesRank(tab){
-    var o=tab*6+1, a=[];
-    _rawA.forEach(function(r){
-      var nm=((r[0]||'')+'').trim();
-      if(hideFor(tab).indexOf(nm)!==-1) return;
-      var sn=parseFloat(((r[o+5]||'0')+'').replace(/[^0-9.]/g,''))||0;
-      a.push({name:nm, sales:sn});
-    });
-    a.sort(function(x,y){return y.sales-x.sales;});
-    var rk={}; a.forEach(function(x,idx){rk[x.name]=idx+1;});
-    return rk;
-  }
-  var tDb=0,tVs=0,tSe=0,tCa=0,tOd=0,tSales=0,tSpend=0,tFee=0;
+  document.getElementById('pf-stats').innerHTML=Object.keys(PF_STATS).map(function(k){return '<span class="k'+(k===PF_KEY?' on':'')+'" onclick="setPfKey(\''+k+'\')">'+PF_STATS[k].lab+'</span>'}).join('')
+    +'<span class="hint">'+(S.min?'순위는 '+S.min+'만 · 나머지는 아래 회색':'매출 있는 사람만 순위')+(PF_KEY==='sales'?' · ▲▼ = 어제 대비':'')+'</span>';
+  document.getElementById('pf-kh').textContent=S.lab;
   var data=_rawA.map(function(r){
     var nm=((r[0]||'')+'').trim();
     var db=+(r[off]||0),vs=+(r[off+1]||0),se=+(r[off+2]||0),ca=+(r[off+3]||0),od=+(r[off+4]||0);
-    var sales=r[off+5]||'0원';
-    var salesNum=parseFloat((sales+'').replace(/[^0-9.]/g,''))||0;
-    var roasNum=+(r[co+1]||0);
-    return {name:nm, db:db,vs:vs,se:se,ca:ca,od:od, sales:sales, salesNum:salesNum, roas:roasNum,
-            ef:(r[co+2]?r[co+2]+'만':'-'),
-            yRank:(YRANK_MAP[nm]||0)};
+    var salesNum=parseFloat(((r[off+5]||'0')+'').replace(/[^0-9.]/g,''))||0;
+    return {name:nm, db:db,vs:vs,se:se,ca:ca,od:od, salesNum:salesNum, yRank:(YRANK_MAP[nm]||0)};
   });
-  // 김성윤=완전제거 / 김윤호=행 숨김(단 방문 등은 합계 유지)
-  var _dropNow=dropFor(perfTab);   // ★ 탭 기준 완전 제거 명단
+  var _dropNow=dropFor(perfTab);
   data=data.filter(function(d){ return _dropNow.indexOf(d.name)===-1; });
-  data.forEach(function(d){ if(TEAM_HIDE_KEEPTOTAL.indexOf(d.name)!==-1){ tDb+=d.db;tVs+=d.vs;tSe+=d.se;tCa+=d.ca;tOd+=d.od;tSales+=d.salesNum; if(d.roas>0&&d.salesNum>0)tSpend+=d.salesNum/d.roas; } });
+  var T={db:0,vs:0,se:0,ca:0,od:0,salesNum:0};
+  data.forEach(function(d){ ['db','vs','se','ca','od','salesNum'].forEach(function(k){T[k]+=d[k]}) });   // 합계는 숨김 인원 포함
   data=data.filter(function(d){ return TEAM_HIDE_KEEPTOTAL.indexOf(d.name)===-1; });
-  // [2026-10] 매출로만 정렬
-  data.sort(function(a,b){return b.salesNum-a.salesNum;});
-  var rows=data.map(function(d,idx){
-    tDb+=d.db;tVs+=d.vs;tSe+=d.se;tCa+=d.ca;tOd+=d.od;tSales+=d.salesNum;
-    if(d.roas>0&&d.salesNum>0) tSpend+=d.salesNum/d.roas;
-    var hasRank = d.salesNum>0;            // [2026-10] 순위 자격 = 매출>0
-    var rank = hasRank ? idx+1 : 0;
-    var rate = hasRank ? feeRate(rank) : 0;
-    var fee = hasRank ? d.od*rate : 0;     // 수수료 = 오더 × 등수별 건당
-    tFee += fee;
-    var dDelta = (hasRank && d.yRank>0) ? (d.yRank-rank) : 0;
-    var dv;
-    if(!hasRank)                   dv='';
-    else if(d.yRank>0 && dDelta>0) dv='<span style="color:#0f9d58;font-weight:800;font-size:10px">▲'+dDelta+'</span><span style="color:#9aa3b0;font-size:9px"> 어제'+d.yRank+'위</span>';
-    else if(d.yRank>0 && dDelta<0) dv='<span style="color:#e11d48;font-weight:800;font-size:10px">▼'+(-dDelta)+'</span><span style="color:#9aa3b0;font-size:9px"> 어제'+d.yRank+'위</span>';
-    else if(d.yRank>0)             dv='<span style="color:#9aa3b0;font-size:10px">—</span>';
-    else                          dv='<span style="color:#5b5fe0;font-weight:800;font-size:9px">NEW</span>';
-    var medal = !hasRank ? '<b style="color:#c2c8d2">'+(idx+1)+'</b>' : rank===1?'👑':rank===2?'🥈':rank===3?'🥉':'<b style="color:#8b93a2">'+rank+'</b>';
+  var inR=data.filter(function(d){return S.ok(d)}), outR=data.filter(function(d){return !S.ok(d)});
+  inR.sort(function(a,b){return S.low?S.val(a)-S.val(b):S.val(b)-S.val(a)});
+  outR.sort(function(a,b){return b.salesNum-a.salesNum});
+  var pct=function(a,b){return b?Math.round(a/b*100)+'%':'-'};
+  var line=function(d,rank){
+    var dv='';
+    if(rank&&PF_KEY==='sales'){ var dl=d.yRank>0?d.yRank-rank:0;
+      if(d.yRank>0&&dl>0) dv='<span style="color:#0f9d58;font-weight:800;font-size:10px">▲'+dl+'</span>';
+      else if(d.yRank>0&&dl<0) dv='<span style="color:#e11d48;font-weight:800;font-size:10px">▼'+(-dl)+'</span>';
+      else if(d.yRank>0) dv='<span style="color:#9aa3b0;font-size:10px">—</span>';
+      else dv='<span style="color:#5b5fe0;font-weight:800;font-size:9px">NEW</span>'; }
+    var medal=!rank?'<b style="color:#c2c8d2">-</b>':rank===1?'👑':rank===2?'🥈':rank===3?'🥉':'<b style="color:#8b93a2">'+rank+'</b>';
+    var kv=rank?pfFmt(S.val(d),S.unit):'표본 부족';
     return '<tr'+(rank&&rank<=3?' style="background:rgba(91,95,224,.04)"':'')+'>'
-      +'<td class="rk" style="text-align:center;white-space:nowrap;line-height:1.5">'+medal+'<br>'+dv+'</td>'
+      +'<td class="rk" style="text-align:center;white-space:nowrap;line-height:1.5">'+medal+(dv?'<br>'+dv:'')+'</td>'
       +'<td class="nm">'+esc(d.name)+'</td>'
-      +'<td class="sl">'+esc(d.sales)+'</td>'
-      +'<td class="od">'+d.od+'</td>'
-      +'<td class="rt">'+(hasRank?rate+'만':'-')+'</td>'
-      +'<td class="fee">'+(fee?fee.toLocaleString()+'만':'-')+'</td>'
-      +'<td class="db">'+d.db+'</td><td class="vs">'+d.vs+'</td><td class="se">'+d.se+'</td>'
-      +'<td class="ro">'+(d.roas?d.roas.toFixed(2):'-')+'</td>'
-      +'<td class="mob-meta">수수료 '+(fee?fee.toLocaleString()+'만':'-')+' · 오더 '+d.od+' · DB '+d.db+' · 방문 '+d.vs+' · 세팅 '+d.se+' · ROAS '+(d.roas?d.roas.toFixed(2):'-')+'</td>'
+      +'<td class="key'+(rank?'':' na')+'">'+kv+'</td>'
+      +'<td class="sv">'+pfFmt(d.salesNum,'만')+'</td>'
+      +'<td class="db">'+d.db+'</td><td class="vs">'+d.vs+'</td><td class="se">'+d.se+'</td><td class="od">'+d.od+'</td>'
+      +'<td class="pd">'+(d.db?pfFmt(d.salesNum/d.db,'만'):'-')+'</td><td class="vr">'+pct(d.vs,d.db)+'</td><td class="cr">'+pct(d.od,d.vs)+'</td>'
+      +'<td class="mob-meta">매출 '+pfFmt(d.salesNum,'만')+' · DB '+d.db+' · 방문 '+d.vs+' · 세팅 '+d.se+' · 오더 '+d.od+' · DB당 '+(d.db?pfFmt(d.salesNum/d.db,'만'):'-')+' · 방문율 '+pct(d.vs,d.db)+' · 전환 '+pct(d.od,d.vs)+'</td>'
       +'</tr>';
-  });
-  var tRoas=tSpend>0?(tSales/tSpend).toFixed(2):'-';
-  rows.push('<tr class="tot"><td class="rk"></td><td class="nm">합계</td><td class="sl">'+tSales.toLocaleString()+'만원</td><td class="od">'+tOd+'</td><td class="rt"></td><td class="fee">'+tFee.toLocaleString()+'만</td><td class="db">'+tDb+'</td><td class="vs">'+tVs+'</td><td class="se">'+tSe+'</td><td class="ro">'+tRoas+'</td><td class="mob-meta">수수료 '+tFee.toLocaleString()+'만 · 오더 '+tOd+' · DB '+tDb+' · 방문 '+tVs+' · 세팅 '+tSe+' · ROAS '+tRoas+'</td></tr>');
+  };
+  var rows=inR.map(function(d,i){return line(d,i+1)}).concat(outR.map(function(d){return line(d,0)}));
+  var tk=S.val(T);
+  rows.push('<tr class="tot"><td class="rk"></td><td class="nm">합계</td><td class="key">'+pfFmt(tk,S.unit)+'</td><td class="sv">'+pfFmt(T.salesNum,'만')+'</td><td class="db">'+T.db+'</td><td class="vs">'+T.vs+'</td><td class="se">'+T.se+'</td><td class="od">'+T.od+'</td><td class="pd">'+(T.db?pfFmt(T.salesNum/T.db,'만'):'-')+'</td><td class="vr">'+pct(T.vs,T.db)+'</td><td class="cr">'+pct(T.od,T.vs)+'</td><td class="mob-meta">매출 '+pfFmt(T.salesNum,'만')+' · DB '+T.db+' · 방문 '+T.vs+' · 오더 '+T.od+' · DB당 '+(T.db?pfFmt(T.salesNum/T.db,'만'):'-')+' · 방문율 '+pct(T.vs,T.db)+' · 전환 '+pct(T.od,T.vs)+'</td></tr>');
   document.getElementById('pf-body').innerHTML=rows.join('');
 
   var sojCol=perfTab===1?29:(perfTab===2?30:28);
