@@ -454,12 +454,13 @@ function tdItem(l, now){
     }
   }
   // 재연락
-  if(/부재|홀딩/.test(st) && l.since && now-tdD(l.since)<30*86400000){   // [2026-12-23] 마지막으로 손댄 지 30일 넘은 옛 부재·홀딩은 제외
+  if(/부재|홀딩/.test(st) && l.since){
     var k2='re@'+(l.since||''), sk=tdLast(l.pid,k2);
     if(!(sk&&sk.op==='skip')){
       var lastDone=null; (TD_LOG[l.pid]||[]).forEach(function(x){ if(x.key===k2&&x.op==='done'&&(!lastDone||x.at>lastDone.at)) lastDone=x; });
       var base=lastDone?tdD(lastDone.at):(tdD(l.since)||now), s2=snz(k2,lastDone&&lastDone.at);
       var due2=s2?tdD(s2.due):(/홀딩/.test(st)?tdDay(base,7,10,0):tdDay(base,1,10,0));
+      if(!s2 && now-due2>2*86400000) return null;   // [2026-12-23] 재연락 기한이 2일 넘게 지난 옛 부재·홀딩은 '오늘 할 일'에서 뺌 (연기한 건은 유지)
       return {type:'re',key:k2,due:due2,l:l,memo:s2&&s2.memo};
     }
   }
