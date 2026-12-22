@@ -111,6 +111,28 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
 .wk td.nm{text-align:left;padding-left:14px;white-space:nowrap;font-weight:800}
 .wk tr:last-child td{border-bottom:none}
 
+/* [2026-12-22] 카드 제목 옆 작은 라벨(결제일 기준·이번주 등) 깨짐 수정 */
+.ch .badge{font-size:10px;font-weight:700;color:#8b93a2;background:#f1f3f7;border-radius:7px;padding:2px 8px;white-space:nowrap;line-height:1.5}
+/* [2026-12-22] 우측 방문 일정·최근 오더 */
+.vs-sum{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.vs-sum span{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:#f1f3f8;color:#4b5563}
+.vs-sum span b{color:var(--blue);margin-left:3px}
+.vs-day{font-size:11px;font-weight:800;color:#8b93a2;padding:9px 14px 3px}
+.vs-it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 14px;border-top:1px solid #f4f5f8;font-size:12.5px}
+.vs-it .tm{font-weight:800;color:var(--blue);font-size:12px}
+.vs-it.past .tm{color:#b5bac4}
+.vs-it a.nm,.vs-it span.nm{font-weight:800;color:var(--ink);text-decoration:none} .vs-it a.nm:hover{text-decoration:underline}
+.vs-it .gr{font-size:10.5px;color:#a7aeba;margin-left:4px}
+.vs-it .st{font-size:10px;font-weight:700;color:#6b7280;background:#f1f3f8;border-radius:5px;padding:1px 6px;margin-left:4px}
+.vs-it .st.ok{background:#e6f4ea;color:#137333}
+.vs-rb{font-size:10.5px;font-weight:800;color:var(--blue);border:1px solid #c7d7fb;background:#f0f5ff;border-radius:6px;padding:2px 7px;cursor:pointer}
+.vs-res{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px 10px 66px;background:#f8faff;border-top:1px dashed #dbe4f7}
+.vs-res .k{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#4b5563;cursor:pointer}
+.vs-res .k.on{background:#1f2937;color:#fff;border-color:#1f2937} .vs-res .k.ok{background:var(--green);color:#fff;border-color:var(--green)}
+.vs-res input{flex:1 1 180px;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-size:12px}
+.od-it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 14px;border-top:1px solid #f4f5f8;font-size:12.5px}
+.od-it .dt{font-size:11px;color:#8b93a2;font-weight:700}
+.od-it .amt{font-weight:800;color:var(--purple);font-size:12.5px}
 /* [2026-12-22] 오늘 할 일 */
 .td-cnt{display:flex;gap:5px}
 .td-cnt span{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:#f1f3f8;color:#6b7280}
@@ -278,8 +300,19 @@ body{background:var(--bg);color:var(--ink);padding:14px 16px;font-feature-settin
     </div>
   </div>
 
-  <!-- 우: 바로가기 -->
+  <!-- 우: 방문 일정 + 최근 오더 + 바로가기 -->
   <div class="colwrap sec">
+    <div class="card colwrap" style="flex:1;min-height:0;gap:0">
+      <div class="ch"><span class="t">📅 방문 일정</span>
+        <span class="tabs sp" id="vs-tabs"><span class="tab on" onclick="setVsTab(0)">오늘</span><span class="tab" onclick="setVsTab(1)">내일</span><span class="tab" onclick="setVsTab(2)">이번 주</span></span>
+      </div>
+      <div class="vs-sum" id="vs-sum"></div>
+      <div class="scroll" id="vs-list" style="flex:1"><div class="empty">불러오는 중...</div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="t">🎉 최근 오더</span><span class="badge sp">7일</span></div>
+      <div class="scroll" id="od-list" style="max-height:260px"><div class="empty">불러오는 중...</div></div>
+    </div>
     <div style="display:flex;flex-direction:column;gap:10px">
       <a href="https://drive.google.com/drive/folders/1QpRfhW4EbVv62nPqspYWfZd-ZyIl0qcT?usp=sharing" target="_blank"
          style="display:block;background:var(--card2,#f0f2f8);border:0.5px solid var(--border,#e2e6ef);border-radius:12px;padding:14px 18px;text-decoration:none;color:var(--text,#333)">
@@ -370,7 +403,7 @@ async function csv(u){var t=await (await fetch(u)).text();return t.trim().split(
 
 async function loadAll(){
   document.getElementById('upd').textContent='불러오는 중...';
-  await Promise.all([loadSit(),loadSum()]);
+  await Promise.all([loadSit(),loadSum(),loadSched()]);
   document.getElementById('upd').textContent='업데이트 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 }
 
@@ -383,6 +416,8 @@ async function loadAll(){
 //         재연락(부재 = 다음 날, 홀딩 = 7일 뒤 · 연기로 날짜 지정) / 📌우선 = 고정
 // ════════════════════════════════════════════════════════════
 var TD_ROWS=[], TD_LOG={}, TD_ME=(function(){try{return localStorage.getItem('td_me')||''}catch(e){return ''}})(), TD_UP=false, TD_DONE=false, TD_POP=null;
+// 할 일에서 뺄 사람 — 리드 담당이 끝난 인원(분리퍼널 종료·업무 배제·대표). 남은 리드는 재배정 전까지 '전체'에도 안 보임
+var TD_HIDE=['김윤호','장윤호','우혜림','김원득','김우진','노영호','김태석','김슬기','엄현호'];
 var TD_LAB={new:'미접촉',mid:'중간관리',call:'확인콜',fu:'팔로업',re:'재연락',pin:'고정'};
 function tdD(s){ if(!s) return null; s=String(s).trim().replace(' ','T'); if(s.length===10) s+='T00:00'; var d=new Date(s+(/[+Z]/.test(s.slice(10))?'':'+09:00')); return isNaN(d)?null:d; }
 function tdIso(d){ return new Date(d.getTime()+9*3600000).toISOString().slice(0,16); }   // KST 'yyyy-MM-ddTHH:mm'
@@ -430,6 +465,7 @@ function tdItem(l, now){
       if(cur<0) pick=S[0];                       // 아직 첫 단계 전 → 미리보기
       else if(!S[cur].ok) pick=S[cur];
       else if(S[cur+1]) pick=Object.assign({},S[cur+1],{due:S[cur+1].ap>now?S[cur+1].ap:S[cur+1].due});
+      if(pick && pick.st==='call' && now>=vAt && !tdLast(l.pid,pick.key)) pick=null;   // 방문 시간이 지나면 확인콜은 의미 없음 → 다음 날 팔로업까지 숨김
       if(pick && !pick.ok) return {type:pick.st,key:pick.key,due:pick.due,l:l,steps:S,memo:pick.memo,vAt:vAt,setD:setD};
     }
   }
@@ -444,7 +480,7 @@ function tdItem(l, now){
     }
   }
   // 📌 우선 = 오늘 고정
-  if(l.prio){ var k3='pin@'+tdIso(now).slice(0,10); if(!done(k3)) return {type:'pin',key:k3,due:tdDay(now,0,23,59),l:l}; }
+  if(l.prio && !/취소|결번|중복|니즈없음|거절|무효|대상아님/.test(st) && (!l.sign || now-tdD(l.sign)<60*86400000)){ var k3='pin@'+tdIso(now).slice(0,10); if(!done(k3)) return {type:'pin',key:k3,due:tdDay(now,0,23,59),l:l}; }
   return null;
 }
 
@@ -473,7 +509,8 @@ function tdRow(t, isDone){
 function tdRender(){
   var now=new Date(), all=[], doneToday=[];
   TD_ROWS.forEach(function(l){
-    var t=tdItem(l,now); if(t) all.push(t);
+    if(TD_HIDE.indexOf(l.as)!==-1) return;
+    var t=tdItem(l,now); if(t && l.as) all.push(t);
     (TD_LOG[l.pid]||[]).forEach(function(x){ if(x.op==='done' && tdSame(tdD(x.at),now)) doneToday.push({type:(x.key.split('@')[0]),key:x.key,due:tdD(x.at),l:l}); });
   });
   var who={}; all.forEach(function(t){ var a=t.l.as||'미배정'; who[a]=who[a]||{n:0,o:0}; who[a].n++; if(t.due<now) who[a].o++; });
@@ -522,6 +559,48 @@ function tdSnooze(k){
   else { var v=document.getElementById('td-dt').value; if(!v) return; d=tdD(v); }
   tdOp(TD_POP.pid,TD_POP.key,'snooze',tdIso(d).replace('T',' '),document.getElementById('td-memo').value.trim());
   tdClosePop();
+}
+
+
+// [2026-12-22] 우측 — 방문 일정(오늘/내일/이번 주) + 최근 7일 오더. 데이터 = schedule 시트(대쉬보드 GAS exportSchedule)
+//   열: 0 날짜 1 시간 2 이름 3 학년 4 타입(visit/order) 5 매출(천원) 6 담당자 7 pageId 8 코호트 9 상태
+var VS_ROWS=[], VS_TAB=0, VS_OPEN='', VS_PICK='';
+// [2026-12-22] 방문 결과 바로 입력 → 노션 상태 변경 + 내용 맨 위에 한 줄 (아라위키 웹앱 action:visitResult)
+function vsOpen(pid){ VS_OPEN=(VS_OPEN===pid?'':pid); VS_PICK=''; renderSched(); }
+function vsPick(r){ VS_PICK=r; var m=document.getElementById('vs-memo'), v=m?m.value:''; renderSched(); var m2=document.getElementById('vs-memo'); if(m2){m2.value=v;m2.focus();} }
+function vsSave(pid){
+  if(!VS_PICK){ alert('결과를 골라줘 (오더·결보·방문취소·홀딩)'); return; }
+  var memo=(document.getElementById('vs-memo')||{}).value||'', r=VS_PICK;
+  VS_ROWS.forEach(function(x){ if(x.pid===pid&&x.type==='visit') x.st=r; });
+  VS_OPEN=''; VS_PICK=''; renderSched();
+  fetch(WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'visitResult',pageId:pid,result:r,memo:memo.trim()})}).catch(function(){});
+}
+async function loadSched(){
+  try{ var r=await csv(SCHEDULE_CSV_URL); r.shift(); VS_ROWS=r.filter(function(x){return x[0]}).map(function(x){return {d:x[0],t:x[1],name:x[2],grade:x[3],type:x[4],sales:+x[5]||0,as:canonNm(x[6]),pid:x[7],coh:x[8],st:x[9]||''}}); }
+  catch(e){ document.getElementById('vs-list').innerHTML='<div class="empty">일정을 불러오지 못했어요</div>'; return; }
+  renderSched();
+}
+function setVsTab(i){ VS_TAB=i; var ts=document.querySelectorAll('#vs-tabs .tab'); for(var k=0;k<ts.length;k++) ts[k].classList.toggle('on',k===i); renderSched(); }
+function renderSched(){
+  var now=new Date(), today=tdIso(now).slice(0,10), tmr=tdIso(tdDay(now,1,0,0)).slice(0,10), wkEnd=tdIso(tdDay(now,7-(((new Date(now.getTime()+9*3600000)).getUTCDay()+6)%7)-1,0,0)).slice(0,10);
+  var inTab=function(x){ return VS_TAB===0?x.d===today:VS_TAB===1?x.d===tmr:(x.d>=today&&x.d<=wkEnd); };
+  var V=VS_ROWS.filter(function(x){return x.type==='visit'&&inTab(x)&&!/취소/.test(x.st)}).sort(function(a,b){return (a.d+(a.t||'99')).localeCompare(b.d+(b.t||'99'))});
+  var cnt={}; V.forEach(function(x){ var a=x.as||'미배정'; cnt[a]=(cnt[a]||0)+1; });
+  document.getElementById('vs-sum').innerHTML='<span>합계<b>'+V.length+'</b></span>'+Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).map(function(a){return '<span>'+esc(a)+'<b>'+cnt[a]+'</b></span>'}).join('');
+  var h='', last='', nowHm=tdHm(now);
+  V.forEach(function(x){
+    if(VS_TAB===2 && x.d!==last){ last=x.d; h+='<div class="vs-day">'+tdFmt(tdD(x.d))+'</div>'; }
+    var past=x.d===today && x.t && x.t<nowHm, ok=/오더|결보|미납/.test(x.st);
+    var canRes=x.d<=today && !ok && x.pid;
+    h+='<div class="vs-it'+(past?' past':'')+'"><span class="tm">'+(x.t||'-')+'</span><span>'+nmL(x.name,x.pid)+'<span class="gr">'+esc(x.grade)+'</span>'+(x.st&&x.st!=='방문'?'<span class="st'+(ok?' ok':'')+'">'+esc(x.st)+'</span>':'')+'</span>'
+      +'<span style="display:flex;gap:4px;align-items:center">'+(canRes?'<span class="vs-rb" onclick="vsOpen(\''+x.pid+'\')">결과</span>':'')+asB(x.as)+'</span></div>'
+      +(VS_OPEN===x.pid?'<div class="vs-res">'+['오더','결보','방문취소','홀딩'].map(function(r){return '<span class="k'+(VS_PICK===r?' on':'')+'" onclick="vsPick(\''+r+'\')">'+r+'</span>'}).join('')
+        +'<input id="vs-memo" placeholder="메모 (예: 수학 주2회 결정, 결제 내일)"><span class="k ok" onclick="vsSave(\''+x.pid+'\')">노션 저장</span><span class="k" onclick="vsOpen(\'\')">닫기</span></div>':'');
+  });
+  document.getElementById('vs-list').innerHTML=h||'<div class="empty">잡힌 방문 없음</div>';
+  var from=tdIso(tdDay(now,-6,0,0)).slice(0,10);
+  var O=VS_ROWS.filter(function(x){return x.type==='order'&&x.d>=from&&x.d<=today}).sort(function(a,b){return b.d.localeCompare(a.d)});
+  document.getElementById('od-list').innerHTML=O.length?O.map(function(x){return '<div class="od-it"><span class="dt">'+tdFmt(tdD(x.d)).replace(/\(.\)/,'')+'</span><span>'+nmL(x.name,x.pid)+' <span class="gr" style="font-size:10.5px;color:#a7aeba">'+esc(x.grade)+'</span> '+asB(x.as)+'</span><span class="amt">'+(x.sales?Math.round(x.sales/100)/10+'만':'')+'</span></div>'}).join(''):'<div class="empty">최근 7일 오더 없음</div>';
 }
 
 function sg(g){if(!g)return'';if(g.indexOf('초')>=0){var m=g.match(/\d+/);return m?'초'+m[0]:'초'}if(g.indexOf('중')>=0){var m=g.match(/\d+/);return m?'중'+m[0]:'중'}if(g.indexOf('고')>=0){var m=g.match(/\d+/);return m?'고'+m[0]:'고'}return g}
@@ -611,7 +690,7 @@ function renderPerf(){
   data=data.filter(function(d){ return _dropNow.indexOf(d.name)===-1; });
   var T={db:0,vs:0,se:0,ca:0,od:0,salesNum:0};
   data.forEach(function(d){ ['db','vs','se','ca','od','salesNum'].forEach(function(k){T[k]+=d[k]}) });   // 합계는 숨김 인원 포함
-  data=data.filter(function(d){ return TEAM_HIDE_KEEPTOTAL.indexOf(d.name)===-1; });
+  data=data.filter(function(d){ return TEAM_HIDE_KEEPTOTAL.indexOf(d.name)===-1 && d.name!=='김현식' && (d.db||d.vs||d.od||d.salesNum); });   // 0뿐인 줄·사업부(김현식)는 숨김
   var inR=data.filter(function(d){return S.ok(d)}), outR=data.filter(function(d){return !S.ok(d)});
   inR.sort(function(a,b){return S.low?S.val(a)-S.val(b):S.val(b)-S.val(a)});
   outR.sort(function(a,b){return b.salesNum-a.salesNum});
