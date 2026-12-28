@@ -598,7 +598,7 @@ function tchLive(){const d=D.ssRaw;if(!d)return;let T=null;
 let PMB='pay';
 function pmonth(){const el=$('#pmtab');if(!el)return;const R=D.pmo&&D.pmo.rows;if(!R||R.length<2){el.innerHTML='<tbody><tr><td class="note">개인월별 데이터 없음 — 대쉬보드 getLeadStats·dashFirestorePush 실행 필요</td></tr></tbody>';return;}
  const num=v=>Number(String(v||'').replace(/[^0-9.\-]/g,''))||0,cur=YM.slice(2,4)+YM.slice(5,7),lab=ym=>'20'+ym.slice(0,2)+'.'+(+ym.slice(2,4))+'월';
- const rows=R.slice(1).map(r=>({ym:String(r[0]),n:r[1],db:num(r[2]),cost:num(r[3]),pay:num(r[4]),payN:num(r[5]),coh:num(r[6]),cohN:num(r[7])}));
+ const rows=R.slice(1).map(r=>({ym:String(r[0]),n:r[1],db:num(r[2]),cost:num(r[3]),pay:num(r[4]),payN:num(r[5]),coh:num(r[6]),cohN:num(r[7]),miss:num(r[10])}));
  const months=[...new Set(rows.map(r=>r.ym))].filter(m=>m<=cur).sort().slice(-6);
  const keep=new Set(rows.filter(r=>months.slice(-3).includes(r.ym)&&r.db>0).map(r=>r.n));
  const names=[...keep].sort((a,b)=>{const t=n=>rows.filter(r=>r.n===n&&months.includes(r.ym)).reduce((s,r)=>s+(PMB==='pay'?r.pay:r.coh),0);return t(b)-t(a);});
@@ -611,7 +611,8 @@ function pmonth(){const el=$('#pmtab');if(!el)return;const R=D.pmo&&D.pmo.rows;i
   +'<tr class="sum"><td>전체</td>'+months.map(m=>cell(sumM(m))).join('')+'</tr></tbody>';
  $('#pmnote').innerHTML=PMB==='pay'
   ?'<b>결제일 기준</b> = 그 달에 <b>결제된</b> 매출 ÷ 그 달에 <b>받은</b> DB 원가 · 경영 보고용. 지난달 받은 DB가 이번 달 결제되면 이번 달 매출에 잡혀서 월초엔 높게 나올 수 있음'
-  :'<b>코호트 기준</b> = 그 달에 <b>받은</b> DB에서 나온 매출(이후 달 결제 포함) ÷ 같은 DB 원가 · 개인 효율 비교용. 최근 달은 결제가 아직 이어지는 중이라 숫자가 계속 오름';
+  :'<b>코호트 기준</b> = 그 달에 <b>받은</b> DB에서 나온 매출(이후 달 결제 포함) ÷ 같은 DB 원가 · 개인 효율 비교용. 최근 달은 결제가 아직 이어지는 중이라 숫자가 계속 오름'+(()=>{const m=rows.filter(r=>months.includes(r.ym)).reduce((a,r)=>a+r.miss,0);return m?' · 원장 매출 중 노션에서 리드를 못 찾아 유입월을 모르는 <b>'+man(m)+'</b>은 코호트에서 빠짐':'';})();
+ $('#pmnote').innerHTML+=' · 매출·오더 = 위 개인별 표와 같은 원장 기준';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#pmseg button');if(!b)return;PMB=b.dataset.b;document.querySelectorAll('#pmseg button').forEach(x=>x.classList.toggle('on',x===b));try{pmonth();}catch(err){}});
 function renderAll(){const E=[];if(window.lbPlab)window.lbPlab();[tiles,pm,unit,sched,people,pmonth,araFunnel,ssFunnel,tchLive].forEach(f=>{try{f();}catch(e){E.push(f.name+': '+(e.message||e));if(window.console)console.error(f.name,e);}});
