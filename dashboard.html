@@ -97,13 +97,18 @@ section{display:flex;flex-direction:column;gap:14px}
 </section>
 
 <!-- ③ 사람 -->
-<style>#perf td{white-space:nowrap;padding:9px 7px}#perf th{padding:7px}#perf .ms{display:block;font-size:10px;color:var(--mute);font-weight:400}.heat td{text-align:center;padding:4px}.heat td:first-child{text-align:left;padding:6px 8px;font-weight:700;white-space:nowrap}.heat i{display:block;border-radius:6px;padding:5px 0;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}</style>
+<style>#pmtab td,#pmtab th{text-align:right;white-space:nowrap;padding:8px 9px;font-variant-numeric:tabular-nums}#pmtab td:first-child,#pmtab th:first-child{text-align:left;font-weight:700}#pmtab td b{display:block;font-size:15px}#pmtab td span{display:block;font-size:10px;color:var(--mute);font-weight:400}#pmtab tr.sum td{background:#F7F8FA;font-weight:700}#pmtab th.cur{color:#C2710C}#perf td{white-space:nowrap;padding:9px 7px}#perf th{padding:7px}#perf .ms{display:block;font-size:10px;color:var(--mute);font-weight:400}.heat td{text-align:center;padding:4px}.heat td:first-child{text-align:left;padding:6px 8px;font-weight:700;white-space:nowrap}.heat i{display:block;border-radius:6px;padding:5px 0;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}</style>
 <section>
 <div class="sec"><h2>사람</h2><span class="note" id="rnote"></span></div>
 <div class="card">
 <div class="hd"><h3>개인별 현황 · 순위 <small>기본 = 상담 매출 순 · 순위 아래 ▲▼ = 전일 대비 · <b id="perlab">이번 달</b></small></h3><div class="seg" id="sortseg"><button data-s="rev" class="on">상담 매출</button><button data-s="srev">사업 매출</button><button data-s="ssrev">쌤이다 매출</button><button data-s="mv">방문장</button><button data-s="adb">아라 DB</button><button data-s="sdb">쌤이다 DB</button><button data-s="ord">오더</button><button data-s="cost">투입원가</button><button data-s="roas">개인 ROAS</button><button data-s="eff">DB당효율</button></div></div>
 <div class="scroll"><table id="perf"></table></div>
 <div class="note">상담 매출 = 본인이 잡은 건의 매출(노션 담당자 집계) / 사업 매출 = 본인이 방문 간 건의 매출(원장, 상담 = 웹마케팅팀 줄의 사업부) — 같은 계약을 두 역할로 본 것이라 서로 더하지 않음 · 아라 DB · 쌤이다 DB는 따로 표시(쌤이다 관리자·대표 계정은 표에서 제외) · 방문수 아래 작은 글씨 = 유입월별 분해 · 방취율 = 방취/방문 · 오더율 = 오더/세팅 · 개인 ROAS = 그 달 매출 전체 ÷ 그 달 투입원가(결제일 기준, 전월 유입 DB 매출 포함), 그 아래 누적 = 전체 매출 ÷ 전체 원가 · 상담 매출 아래 「N월 유입」 = 이번 달 매출이 어느 달에 들어온 DB에서 나왔는지(금액은 데일리 실적 원장, 유입월만 노션 이름으로 찾음 · 못 찾으면 「유입월 미확인」) · 방취수 = 방문일 기준 · 방문수 아래 「예정 N」 = 이번 달 방문 중 오늘 이후이고 아직 결과(오더·결보·취소)가 안 난 건 · 시강 = 그 리드 담당자(상담부) 기준</div>
+</div>
+<div class="card" id="pmcard">
+<div class="hd"><h3>개인별 월별 ROAS <small>지난달 이전은 월말 담당자로 고정 — 나중에 DB를 다른 사람이 가져가도 안 바뀜</small></h3><div class="seg" id="pmseg"><button data-b="pay" class="on">결제일 기준</button><button data-b="coh">코호트 기준</button></div></div>
+<div class="note" id="pmnote" style="margin:0 0 8px"></div>
+<div class="scroll"><table id="pmtab"></table></div>
 </div>
 <div class="g2">
 <div class="card"><div class="hd"><h3>담당자 × 소재 배정 <small id="heatlab"></small></h3></div><div class="scroll"><table class="heat" id="heat"></table></div></div>
@@ -588,10 +593,31 @@ function tchLive(){const d=D.ssRaw;if(!d)return;let T=null;
   if(t.car)h+=ln('경력',t.car);if(t.cas)h+=ln('성적',t.cas);
   hl.innerHTML=h;});
 }
-function renderAll(){const E=[];if(window.lbPlab)window.lbPlab();[tiles,pm,unit,sched,people,araFunnel,ssFunnel,tchLive].forEach(f=>{try{f();}catch(e){E.push(f.name+': '+(e.message||e));if(window.console)console.error(f.name,e);}});
+
+// [2026-12-28] 개인별 월별 ROAS — 결제일/코호트 토글. 데이터 = execData/dash-permonth (getLeadStats '개인월별' 탭)
+let PMB='pay';
+function pmonth(){const el=$('#pmtab');if(!el)return;const R=D.pmo&&D.pmo.rows;if(!R||R.length<2){el.innerHTML='<tbody><tr><td class="note">개인월별 데이터 없음 — 대쉬보드 getLeadStats·dashFirestorePush 실행 필요</td></tr></tbody>';return;}
+ const num=v=>Number(String(v||'').replace(/[^0-9.\-]/g,''))||0,cur=YM.slice(2,4)+YM.slice(5,7),lab=ym=>'20'+ym.slice(0,2)+'.'+(+ym.slice(2,4))+'월';
+ const rows=R.slice(1).map(r=>({ym:String(r[0]),n:r[1],db:num(r[2]),cost:num(r[3]),pay:num(r[4]),payN:num(r[5]),coh:num(r[6]),cohN:num(r[7])}));
+ const months=[...new Set(rows.map(r=>r.ym))].filter(m=>m<=cur).sort().slice(-6);
+ const keep=new Set(rows.filter(r=>months.slice(-3).includes(r.ym)&&r.db>0).map(r=>r.n));
+ const names=[...keep].sort((a,b)=>{const t=n=>rows.filter(r=>r.n===n&&months.includes(r.ym)).reduce((s,r)=>s+(PMB==='pay'?r.pay:r.coh),0);return t(b)-t(a);});
+ const get=(n,m)=>rows.find(r=>r.n===n&&r.ym===m);
+ const cell=x=>{if(!x||(!x.cost&&!(PMB==='pay'?x.pay:x.coh)))return '<td class="note">—</td>';const rev=PMB==='pay'?x.pay:x.coh,ro=x.cost?rev/x.cost:null;   /* 색 기준 없음 — 임계값 판단은 사람 몫 */
+   return '<td><b>'+(ro==null?'원가 0':ro.toFixed(2))+'</b><span>'+man(rev)+' ÷ '+man(x.cost)+'</span><span>DB '+x.db+' · 오더 '+(PMB==='pay'?x.payN:x.cohN)+'</span></td>';};
+ const sumM=m=>{const L=rows.filter(r=>r.ym===m);return {cost:L.reduce((s,r)=>s+r.cost,0),pay:L.reduce((s,r)=>s+r.pay,0),coh:L.reduce((s,r)=>s+r.coh,0),db:L.reduce((s,r)=>s+r.db,0),payN:L.reduce((s,r)=>s+r.payN,0),cohN:L.reduce((s,r)=>s+r.cohN,0)};};
+ el.innerHTML='<thead><tr><th>담당자</th>'+months.map(m=>'<th'+(m===cur?' class="cur"':'')+'>'+lab(m)+(m===cur?' (진행 중)':'')+'</th>').join('')+'</tr></thead><tbody>'
+  +names.map(n=>'<tr><td>'+esc(n)+'</td>'+months.map(m=>cell(get(n,m))).join('')+'</tr>').join('')
+  +'<tr class="sum"><td>전체</td>'+months.map(m=>cell(sumM(m))).join('')+'</tr></tbody>';
+ $('#pmnote').innerHTML=PMB==='pay'
+  ?'<b>결제일 기준</b> = 그 달에 <b>결제된</b> 매출 ÷ 그 달에 <b>받은</b> DB 원가 · 경영 보고용. 지난달 받은 DB가 이번 달 결제되면 이번 달 매출에 잡혀서 월초엔 높게 나올 수 있음'
+  :'<b>코호트 기준</b> = 그 달에 <b>받은</b> DB에서 나온 매출(이후 달 결제 포함) ÷ 같은 DB 원가 · 개인 효율 비교용. 최근 달은 결제가 아직 이어지는 중이라 숫자가 계속 오름';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#pmseg button');if(!b)return;PMB=b.dataset.b;document.querySelectorAll('#pmseg button').forEach(x=>x.classList.toggle('on',x===b));try{pmonth();}catch(err){}});
+function renderAll(){const E=[];if(window.lbPlab)window.lbPlab();[tiles,pm,unit,sched,people,pmonth,araFunnel,ssFunnel,tchLive].forEach(f=>{try{f();}catch(e){E.push(f.name+': '+(e.message||e));if(window.console)console.error(f.name,e);}});
  const n=new Date();$('#status').innerHTML=dlab(TODAY)+' '+p2(n.getHours())+':'+p2(n.getMinutes())+' 기준'+(ERR.length||E.length?' · <b style="color:#FFB4A8">불러오지 못한 것: '+esc(ERR.concat(E).join(' / '))+'</b>':'');}
 async function boot(){$('#status').textContent='로그인 확인 중…';await waitAuth();$('#status').textContent='데이터 불러오는 중…';
- await Promise.all([load('sum','execData','dash-summary'),load('sch','execData','dash-schedule'),load('meta','execData','dash-metaspend'),load('rank','execData','dash-rank'),load('camp','execData','dash-campstatus'),load('fit','execData','dash-agefit'),load('ssRaw','execData','dash-ssamida',1),load('led','dashData','ledger-2026'),load('cx','execData','dash-cancel'),loadGrowth(),loadReportSched(),load('cur','dashData','current')]);
+ await Promise.all([load('sum','execData','dash-summary'),load('sch','execData','dash-schedule'),load('meta','execData','dash-metaspend'),load('rank','execData','dash-rank'),load('camp','execData','dash-campstatus'),load('fit','execData','dash-agefit'),load('ssRaw','execData','dash-ssamida',1),load('led','dashData','ledger-2026'),load('cx','execData','dash-cancel'),load('pmo','execData','dash-permonth'),loadGrowth(),loadReportSched(),load('cur','dashData','current')]);
  renderAll();
  try{firebase.firestore().collection('execData').doc('dash-ssamida').onSnapshot(doc=>{if(doc.exists){D.ssRaw=doc.data();renderAll();}});}catch(e){}}
 seg('#period',b=>{per=b.dataset.p;renderAll();});seg('#range',b=>{range=b.dataset.r;sched();});seg('#unitseg',b=>{unitK=b.dataset.u;unit();});
