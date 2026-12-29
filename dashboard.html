@@ -249,7 +249,7 @@ main>section{min-width:0}
 .hx .s{font-size:11.5px;color:#C5CCE2;margin-top:3px;line-height:1.4}
 .hx .s b{color:#fff}.hx .up{color:#6EE7B7;font-weight:800}.hx .dn{color:#FDA4AF;font-weight:800}
 .hx .next{background:linear-gradient(135deg,rgba(47,91,234,.55),rgba(14,156,138,.35));border-color:rgba(255,255,255,.22)}
-.hx .next .v{font-size:22px;white-space:normal;line-height:1.25}
+.hx .next .v{font-size:22px;white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hx .cd{display:inline-block;margin-top:6px;background:#fff;color:#14181F;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:800}
 .dot{width:7px;height:7px;border-radius:50%;background:#34D399;display:inline-block;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:fxPulse 1.8s infinite}
 @keyframes fxPulse{70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
@@ -435,7 +435,9 @@ const KIND={ara:['아라 방문','b-ara'],ssv:['쌤이다 방문','b-ssv'],ssc:[
 // 강사·회사·촬영·외부 일정 = 일일업무보고에서 뽑은 schedule.json (ssamida-report/build.py가 만듦)
 const SCHED_URL='/ssamida-report/schedule.json',KMAP={'강사':'tch','회사':'co','촬영':'shoot','외부':'ext'};
 async function loadReportSched(){try{const r=await fetch(SCHED_URL+'?_cb='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);D.rsched=await r.json();}catch(e){D.rsched=null;ERR.push('일일보고 일정 ('+(e.message||e)+')');}}
-const manualEv=()=>((D.rsched&&D.rsched.events)||[]).map(e=>({d:e.date,t:e.time||'',kind:KMAP[e.kind]||'co',name:e.title,grade:e.note||'',coh:'',sang:'',saup:'',st:'',plain:1,who:e.who||'',role:e.role||(e.kind==='강사'?'진행':'담당')}));
+// [2026-12-29] 일일업무보고 제목 앞에 붙은 날짜·시간(예: '12/29 20:00 ')은 칸에 이미 있으므로 지움
+const _rsTitle=t=>String(t||'').replace(/^\s*\(?\d{1,2}\/\d{1,2}(\([^)]*\))?\s*(\d{1,2}:\d{2})?\)?\s*[·\-—:]?\s*/,'').trim()||String(t||'');
+const manualEv=()=>((D.rsched&&D.rsched.events)||[]).map(e=>({d:e.date,t:e.time||'',kind:KMAP[e.kind]||'co',name:_rsTitle(e.title),grade:e.note||'',coh:'',sang:'',saup:'',st:'',plain:1,who:e.who||'',role:e.role||(e.kind==='강사'?'진행':'담당')}));
 function sched(){const all=araVisits().concat(ssEvents(),manualEv()).filter(e=>e.d>=TODAY).sort((a,b)=>(a.d+(a.t||'99')).localeCompare(b.d+(b.t||'99')));
  const inR=e=>range==='all'||(range==='today'?e.d===TODAY:e.d<=SUN),rows=all.filter(e=>!hide[e.kind]&&inR(e));
  const stB=e=>e.st?'<span class="bd '+(e.st==='예정'?'b-co':/취소|노쇼/.test(e.st)?'b-shoot':'b-ok')+'">'+esc(e.st)+'</span>':'',kb=e=>'<span class="bd '+KIND[e.kind][1]+'">'+KIND[e.kind][0]+'</span>',nn=v=>v?esc(v):'<span class="note">—</span>';
@@ -679,7 +681,7 @@ boot();
  const perfCard=document.getElementById('perf').closest('.card');perfCard.parentNode.insertBefore(pod,perfCard);
  let lastLoad=new Date();
  function fmtLeft(ms){const m=Math.round(ms/6e4);if(m<1)return '곧 시작';if(m<60)return m+'분 뒤';const h=Math.floor(m/60);return h<24?h+'시간 '+(m%60)+'분 뒤':Math.floor(h/24)+'일 뒤';}
- function nextEv(){const now=new Date(),all=araVisits().concat(ssEvents(),manualEv()).filter(e=>e.t&&e.st!=='취소'&&e.st!=='완료').map(e=>Object.assign({at:new Date(e.d+'T'+e.t+':00')},e)).filter(e=>e.at>now).sort((a,b)=>a.at-b.at);return all[0]||null;}
+ function nextEv(){const now=new Date(),all=araVisits().concat(ssEvents()).filter(e=>e.t&&e.st!=='취소'&&e.st!=='완료').map(e=>Object.assign({at:new Date(e.d+'T'+e.t+':00')},e)).filter(e=>e.at>now).sort((a,b)=>a.at-b.at);return all[0]||null;}
  function pct(a,b){if(!b)return '';const p=(a/b-1)*100;return '<span class="'+(p>=0?'up':'dn')+'">'+(p>=0?'▲':'▼')+Math.abs(p).toFixed(0)+'%</span>';}
  function heroRender(){const a=ara('month'),l=ara('last'),S=ss(),s0=S?ssPer(S,'month'):null,ev=araVisits().concat(ssEvents()),dm=daily(),dom=+TODAY.slice(8),ld=+LMEND.slice(8);
   const tdDb=pi(cell(1,1))+(S?S.L.filter(x=>x.d===TODAY).length:0),ydDb=pi(cell(2,1))+(S?S.L.filter(x=>x.d===YDAY).length:0),tdV=ev.filter(e=>e.d===TODAY&&e.kind!=='ssc'&&e.st!=='취소').length,tdC=ev.filter(e=>e.d===TODAY&&e.kind==='ssc'&&e.st!=='취소').length;
